@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Scratch & Temporary
+scratch/
+Mobile Devices/
+
+# Ephemeral sessions, credentials, and runtime data
+data/sessions.json
+data/auth.json
+*.log
+
+# System & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Environment variables - never upload secrets
+.env
+.env.*
+!.env.example
+

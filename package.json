@@ -1,0 +1,24 @@
+{
+  "name": "mahendra-one",
+  "version": "2.0.0",
+  "description": "MAHENDRA ONE - Mahendra Engineering College Digital Campus Platform",
+  "private": true,
+  "engines": {
+    "node": ">=18.x"
+  },
+  "scripts": {
+    "test": "node scratch/test-vercel-api.js"
+  },
+  "keywords": [
+    "live-classroom",
+    "ai-tutor",
+    "vercel",
+    "serverless"
+  ],
+  "author": "Naveen Kumar",
+  "license": "ISC",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
+    "web-push": "^4.0.0"
+  }
+}
