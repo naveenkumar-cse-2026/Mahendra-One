@@ -170,6 +170,31 @@ export function confirmDelete({ title = 'Confirm Deletion', itemName = '', detai
   }, 'max-w-md');
 }
 
+export function renderLiquidAttendanceCircle(percentage, size = 76) {
+  const pct = Math.max(0, Math.min(100, Math.round(Number(percentage) || 0)));
+  const fillHeight = pct === 0 ? 4 : pct;
+  const isLow = pct < 75;
+  const textColor = pct >= 56 ? 'text-white drop-shadow-sm' : (isLow ? 'text-rose-700' : 'text-[#1E1B4B]');
+  return `
+    <div class="liquid-gauge shrink-0 flex items-center justify-center" style="width:${size}px;height:${size}px;" role="img" aria-label="Attendance ${pct}%">
+      <div class="liquid-gauge-fill" style="height:${fillHeight}%;${isLow ? 'background:linear-gradient(180deg, rgba(96,165,250,0.68) 0%, rgba(59,130,246,0.85) 100%);' : ''}">
+        <div class="liquid-wave-wrap">
+          <svg class="liquid-wave-svg liquid-wave-back" viewBox="0 0 200 14" preserveAspectRatio="none">
+            <path d="M0,7 C25,0 50,14 75,7 C100,0 125,14 150,7 C175,0 200,14 200,7 L200,14 L0,14 Z" fill="rgba(147, 197, 253, 0.7)" />
+          </svg>
+        </div>
+        <div class="liquid-wave-wrap" style="top:-8px;">
+          <svg class="liquid-wave-svg liquid-wave-front" viewBox="0 0 200 14" preserveAspectRatio="none">
+            <path d="M0,7 C25,14 50,0 75,7 C100,14 125,0 150,7 C175,14 200,0 200,7 L200,14 L0,14 Z" fill="rgba(96, 165, 250, 0.82)" />
+          </svg>
+        </div>
+      </div>
+      <div class="liquid-ripple-ring"></div>
+      <span class="relative z-10 font-code text-xs font-bold ${textColor}">${pct}%</span>
+    </div>
+  `;
+}
+
 export function renderSyncPill() {
   const rev = store.state.revision || 1;
   const isRealtime = store.syncMode === 'supabase-realtime';
@@ -186,79 +211,35 @@ export function renderSyncPill() {
   `;
 }
 
-export function renderStudentSidebar(activeRoute, student) {
-  const s = store.state;
-  const link = (route, icon, label) => {
-    const active = activeRoute === route;
-    return `
-      <a href="#${route}" class="flex items-center gap-2.5 px-3 py-2 rounded-[6px] text-[13px] transition-colors ${
-        active
-          ? 'bg-[#EEF2FF] text-[#4F46E5] font-semibold'
-          : 'text-[#5F6170] hover:text-[#18181F] hover:bg-[#F3F4F6] font-medium'
-      }">
-        <span class="material-symbols-outlined text-[18px]">${icon}</span>
-        <span>${label}</span>
-      </a>
-    `;
-  };
-  return `
-    <aside class="hidden lg:flex lg:flex-col lg:justify-between lg:w-[220px] lg:shrink-0 lg:sticky lg:top-0 lg:h-screen border-r border-[#E4E4EA] bg-white px-4 py-5">
-      <div class="space-y-6">
-        <a href="#student/home" class="flex items-center gap-2.5 px-2">
-          <img src="${esc(getBrandLogoUrl(s.settings))}" class="w-7 h-7 rounded-[6px] object-cover shrink-0" alt="MAHENDRA ONE" />
-          <span class="text-[14px] font-semibold text-[#18181F] tracking-tight truncate">MAHENDRA ONE</span>
-        </a>
-        <nav class="space-y-1">
-          ${link('student/home', 'home', 'Home')}
-          ${link('student/ai', 'auto_awesome', 'AI Hub')}
-          ${link('student/analytics', 'monitoring', 'Academics')}
-          ${link('student/vault', 'menu_book', 'Vault')}
-          ${link('student/assignments', 'campaign', 'Notices')}
-          ${link('student/profile', 'person', 'Profile')}
-        </nav>
-      </div>
-      ${student ? `
-        <a href="#student/profile" class="flex items-center gap-2.5 px-2 py-2 rounded-[6px] hover:bg-[#F3F4F6] transition-colors">
-          <div class="w-8 h-8 rounded-full bg-[#EEF2FF] text-[#4F46E5] text-xs font-semibold flex items-center justify-center overflow-hidden shrink-0">
-            ${student.avatarDataUrl ? `<img src="${esc(student.avatarDataUrl)}" class="w-full h-full object-cover" alt="${esc(student.name)}" />` : esc(student.initials)}
-          </div>
-          <div class="min-w-0">
-            <div class="text-[12px] font-medium text-[#18181F] truncate">${esc(student.name)}</div>
-            <div class="text-[11px] text-[#5F6170] m1-tabular truncate">${esc(student.regNo)}</div>
-          </div>
-        </a>
-      ` : ''}
-    </aside>
-  `;
-}
-
 export function renderStudentBottomNav(activeRoute) {
   const item = (route, icon, label) => {
     const isActive = activeRoute === route;
     if (isActive) {
       return `
-        <a href="#${route}" class="flex flex-col items-center gap-0.5 py-1.5 rounded-[6px] text-[#4F46E5]">
-          <span class="material-symbols-outlined text-[21px]">${icon}</span>
-          <span class="text-[11px] font-medium">${label}</span>
+        <a href="#${route}" class="btn-3d flex flex-col items-center gap-0.5 py-1 rounded-xl bg-gradient-to-r from-[#2563EB]/10 to-[#7C3AED]/10 text-[#4F46E5]">
+          <span class="material-symbols-outlined text-[22px]">${icon}</span>
+          <span class="text-[11px] font-label font-semibold">${label}</span>
         </a>
       `;
     }
     return `
-      <a href="#${route}" class="flex flex-col items-center gap-0.5 py-1.5 rounded-[6px] text-[#5F6170] hover:text-[#18181F] transition-colors">
-        <span class="material-symbols-outlined text-[21px]">${icon}</span>
-        <span class="text-[11px] font-medium">${label}</span>
+      <a href="#${route}" class="btn-3d flex flex-col items-center gap-0.5 py-1 rounded-xl text-slate-500 hover:text-[#1E1B4B] hover:bg-indigo-50/60 transition-colors">
+        <span class="material-symbols-outlined text-[22px]">${icon}</span>
+        <span class="text-[11px] font-label">${label}</span>
       </a>
     `;
   };
 
   return `
-    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-[#E4E4EA] px-2 py-1.5">
-      <div class="max-w-md mx-auto grid grid-cols-5 gap-1 items-center text-center">
-        ${item('student/home', 'home', 'Home')}
-        ${item('student/ai', 'auto_awesome', 'AI Hub')}
-        ${item('student/vault', 'menu_book', 'Vault')}
-        ${item('student/assignments', 'campaign', 'Notices')}
-        ${item('student/profile', 'person', 'Profile')}
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[960px] z-50 px-3 pb-2 pointer-events-none">
+      <div class="pointer-events-auto max-w-md mx-auto bg-white/95 backdrop-blur-xl border border-indigo-100 rounded-2xl px-3 py-2 shadow-[0_10px_30px_-8px_rgba(79,70,229,0.2)]">
+        <div class="grid grid-cols-5 gap-1 items-center text-center">
+          ${item('student/home', 'home', 'Home')}
+          ${item('student/ai', 'auto_awesome', 'AI Hub')}
+          ${item('student/vault', 'menu_book', 'Vault')}
+          ${item('student/assignments', 'campaign', 'Notices')}
+          ${item('student/profile', 'person', 'Profile')}
+        </div>
       </div>
     </nav>
   `;

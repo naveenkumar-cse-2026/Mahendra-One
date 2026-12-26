@@ -162,11 +162,11 @@ export async function renderAiHubView(container, mode = 'student') {
   const userInitial = (currentSession?.name || 'U').slice(0, 1).toUpperCase();
 
   const shellStart = mode === 'student'
-    ? `<div class="min-h-screen pb-20 lg:pb-0 bg-[#F8FAFC]">`
+    ? `<div class="theme-student min-h-screen pb-24"><div class="student-shell student-shell-frame min-h-screen">`
     : `<div class="min-h-screen flex bg-[#F8FAFC]">${renderAdminSidebar('ai-hub')}<div class="flex-1 min-w-0">`;
 
   const shellEnd = mode === 'student'
-    ? `</div>${renderStudentBottomNav('ai-hub')}`
+    ? `</div></div>${renderStudentBottomNav('student/ai')}`
     : `</div></div>`;
 
   container.innerHTML = `

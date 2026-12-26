@@ -8,6 +8,7 @@ import {
   renderMobileMenuButton,
   bindAdminSidebarToggle,
   renderStudentBottomNav,
+  renderLiquidAttendanceCircle,
 } from './ui.js';
 
 let acadSearch = '';
@@ -1014,7 +1015,10 @@ export async function renderStudentPersonalAnalytics(container) {
       ` : ''}
 
       <section class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-        <div class="student-card p-3.5"><span class="text-[11px] text-slate-500 block">Attendance (${p.presentDays || 0}/${p.workingDays || 0})</span><span class="font-code text-xl font-bold text-[#2563EB]">${p.attendancePercentage}%</span></div>
+        <div class="student-card p-3.5 flex flex-col items-center justify-center gap-1.5">
+          <span class="text-[11px] text-slate-500 block">Attendance (${p.presentDays || 0}/${p.workingDays || 0})</span>
+          ${renderLiquidAttendanceCircle(p.attendancePercentage || 0, 60)}
+        </div>
         <div class="student-card p-3.5"><span class="text-[11px] text-slate-500 block">Overall Marks</span><span class="font-code text-xl font-bold text-emerald-600">${p.overallPerformance !== null ? p.overallPerformance + '%' : 'N/A'}</span></div>
         <div class="student-card p-3.5"><span class="text-[11px] text-slate-500 block">Total Marks</span><span class="font-code text-xl font-bold text-[#7C3AED]">${p.totalMaxMarks > 0 ? `${p.totalMarksObtained}/${p.totalMaxMarks}` : 'N/A'}</span></div>
         <div class="student-card p-3.5"><span class="text-[11px] text-slate-500 block">Assignments</span><span class="font-code text-xl font-bold text-amber-600">${p.assignmentStats.completed}/${p.assignmentStats.total}</span></div>
