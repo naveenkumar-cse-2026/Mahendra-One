@@ -14,6 +14,7 @@ import {
   openModal,
   closeModal,
   renderStudentBottomNav,
+  renderStudentSidebar,
   renderSyncPill,
   downloadTextFile,
   downloadDataUrl,
@@ -210,224 +211,170 @@ export function renderStudentHome(container) {
 
   const { settings, assignments, notices, materials, liveClasses, timetable, timetableImage, events } = store.state;
   const pendingCount = assignments.filter((a) => a.status === 'Pending').length;
+  const updatedTimeStr = store.state.updatedAt
+    ? new Date(store.state.updatedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
+    : 'Just now';
+
+  const visibleAsgs = (assignments || []).filter((a) => !a.targetClass || a.targetClass === 'ALL' || (student.department && a.targetClass.toLowerCase().includes(student.department.toLowerCase())));
+  const visibleExams = (store.state.exams || []).filter((ex) => !ex.targetClass || ex.targetClass === 'ALL' || (student.department && ex.targetClass.toLowerCase().includes(student.department.toLowerCase())));
+  const pendingList = visibleAsgs.filter((a) => a.status === 'Pending').map((a) => ({ a, dl: getDeadlineDetails(a, 'assignment') }));
+  const overdueCount = pendingList.filter((x) => x.dl.isOverdue).length;
+  const todayCount = pendingList.filter((x) => x.dl.isToday).length;
 
   container.innerHTML = `
-    <div class="theme-student min-h-screen">
-      <div class="student-shell student-shell-frame pb-28 min-h-screen">
-        <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-indigo-100 px-5 py-3.5 flex items-center justify-between">
-          <a href="#student/profile" class="flex items-center gap-3 group min-w-0">
-            <div class="relative shrink-0">
-              <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-[#2563EB] via-[#4F46E5] to-[#7C3AED] p-[2px] shadow-sm">
-                <div class="w-full h-full rounded-full bg-white flex items-center justify-center text-[#1E1B4B] font-headline text-sm font-bold overflow-hidden">
-                  ${student.avatarDataUrl
-                    ? `<img src="${esc(student.avatarDataUrl)}" class="w-full h-full object-cover" alt="${esc(student.name)}" />`
-                    : esc(student.initials)}
-                </div>
-              </div>
-              <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white"></span>
-            </div>
+    <div class="m1-student-home lg:flex">
+      ${renderStudentSidebar('student/home', student)}
+
+      <div class="flex-1 min-w-0 pb-24 lg:pb-12">
+        <div class="max-w-[1040px] mx-auto px-4 sm:px-8 pt-6 sm:pt-8 space-y-6">
+          <!-- Merged Plain Header + Next Class Line -->
+          <header class="flex items-start justify-between gap-4 pb-5 border-b border-[#E4E4EA]">
             <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span class="font-code text-[11px] text-[#4F46E5] font-semibold">${esc(student.regNo)}</span>
-                ${student.department ? `<span class="w-1 h-1 rounded-full bg-slate-300"></span><span class="text-[11px] text-slate-500 truncate max-w-[120px]">${esc(student.department)}</span>` : ''}
+              <div class="flex items-center gap-2 text-[12px] text-[#5F6170] m1-tabular">
+                <span>${esc(student.regNo)}</span>
+                ${student.department ? `<span>·</span><span class="truncate">${esc(student.department)}</span>` : ''}
+                <span>·</span>
+                <span id="heroDayDateText">${esc(OFFICIAL_TIMETABLE_META.className)}</span>
               </div>
-              <h1 class="font-headline text-base font-bold text-[#1E1B4B] tracking-tight leading-none mt-0.5 truncate group-hover:text-[#4F46E5] transition-colors">Hi, ${esc(student.name)}</h1>
+              <h1 class="text-[24px] leading-[32px] font-semibold text-[#18181F] tracking-[-0.02em] mt-1 truncate">Hi, ${esc(student.name)}</h1>
+              <p id="heroPeriodSummaryText" class="text-[14px] leading-[20px] text-[#5F6170] mt-1 m1-tabular"></p>
             </div>
-          </a>
 
-          <div class="flex items-center gap-2 shrink-0">
-            <button id="notifBellBtn" type="button" aria-label="Notifications" class="btn-3d w-9 h-9 rounded-full bg-indigo-50/70 border border-indigo-100 flex items-center justify-center text-[#4F46E5] hover:bg-indigo-100 relative">
-              <span class="material-symbols-outlined text-[20px]">notifications</span>
-              ${notices.length > 0 ? `<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#7C3AED]"></span>` : ''}
-            </button>
-          </div>
-        </header>
-
-        <main class="px-5 pt-5 space-y-6 animate-enter">
-          <div class="flex items-center justify-between text-[11px] gap-2">
-            <span class="font-code text-slate-500 truncate">${esc(settings.collegeName || 'MAHENDRA ONE — Mahendra Engineering College')}</span>
-            ${renderSyncPill()}
-          </div>
-
-          <!-- Real-Time Timetable Hero Banner (Theme 5 Gradient) -->
-          <section class="student-gradient-hero card-3d relative rounded-2xl p-5 sm:p-6 overflow-hidden">
-            <div class="flex items-center justify-between relative z-10 mb-3">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-white font-code text-xs font-medium backdrop-blur-sm">
-                <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
-                IST Real-Time Schedule
-              </span>
-              <span id="heroClockText" class="font-code text-xs text-indigo-100 font-medium"></span>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span class="hidden sm:inline text-[12px] text-[#5F6170] m1-tabular">Updated ${esc(updatedTimeStr)}</span>
+              <button id="notifBellBtn" type="button" aria-label="Notifications" class="m1-control w-9 h-9 bg-white border border-[#E4E4EA] flex items-center justify-center text-[#18181F] hover:bg-[#F3F4F6] relative transition-colors">
+                <span class="material-symbols-outlined text-[19px]">notifications</span>
+                ${notices.length > 0 ? `<span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#4F46E5]"></span>` : ''}
+              </button>
             </div>
-            <div class="relative z-10">
-              <h2 id="heroDayDateText" class="font-headline text-xl sm:text-2xl text-white font-bold tracking-tight"></h2>
-              <p id="heroPeriodSummaryText" class="text-xs sm:text-sm text-indigo-100 mt-1"></p>
-            </div>
-          </section>
+          </header>
 
-          <!-- Academic & Attendance Snapshot -->
-          <section class="grid grid-cols-3 gap-3">
-            <div class="student-card card-3d p-3.5 text-center">
-              <span class="text-[11px] font-label text-slate-500 block">Attendance</span>
-              <span class="font-code text-lg sm:text-xl font-bold text-[#4F46E5] mt-0.5 block">${Number(student.attendance ?? 0)}%</span>
-            </div>
-            <div class="student-card card-3d p-3.5 text-center">
-              <span class="text-[11px] font-label text-slate-500 block">Pending Tasks</span>
-              <span class="font-code text-lg sm:text-xl font-bold text-[#1E1B4B] mt-0.5 block">${pendingCount}</span>
-            </div>
-            <div class="student-card card-3d p-3.5 text-center">
-              <span class="text-[11px] font-label text-slate-500 block">Study Files</span>
-              <span class="font-code text-lg sm:text-xl font-bold text-[#7C3AED] mt-0.5 block">${materials.length}</span>
-            </div>
-          </section>
+          <!-- Main 2-Column Workspace (Desktop) / Single Column (Mobile) -->
+          <div class="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-6 items-start">
+            <!-- Left Column: Day Timeline / Timetable -->
+            <section id="timetableDynamicSection" class="m1-panel p-5 space-y-4 order-2 lg:order-1"></section>
 
-          <!-- Quick Actions -->
-          <section>
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="font-headline text-base font-bold text-[#1E1B4B]">Quick Actions</h2>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <a href="#student/analytics" class="student-card card-3d p-3.5 flex flex-col justify-between group">
-                <div class="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 text-[#2563EB] flex items-center justify-center mb-2">
-                  <span class="material-symbols-outlined text-[20px]">monitoring</span>
+            <!-- Right Column: Deadlines, Attendance & Marks, Quick Links -->
+            <div class="space-y-5 order-1 lg:order-2">
+              <!-- Deadlines with Filter Tabs -->
+              <section id="smartDeadlinesDash" class="m1-panel overflow-hidden">
+                <div class="px-4 pt-4 pb-3 border-b border-[#E4E4EA] flex items-center justify-between gap-2">
+                  <h2 class="text-[17px] leading-[24px] font-semibold text-[#18181F]">Due${overdueCount > 0 ? ` <span class="text-[12px] font-medium text-rose-600 m1-tabular">(${overdueCount} late)</span>` : ''}</h2>
+                  <a href="#student/assignments" class="text-[12px] font-medium text-[#4F46E5] hover:underline">View all</a>
                 </div>
-                <div>
-                  <h3 class="font-headline text-xs font-semibold text-[#1E1B4B]">My Academics</h3>
-                  <p class="text-[10px] text-slate-500 mt-0.5">Marks &amp; AI report</p>
+                <div class="px-4 pt-2 border-b border-[#E4E4EA] flex items-center gap-4 text-[12px] font-medium overflow-x-auto no-scrollbar">
+                  <button type="button" data-dl-filter="all" class="pb-2 border-b-2 border-[#4F46E5] text-[#18181F] whitespace-nowrap">All (${pendingList.length})</button>
+                  <button type="button" data-dl-filter="overdue" class="pb-2 border-b-2 border-transparent text-[#5F6170] hover:text-[#18181F] whitespace-nowrap">Overdue (${overdueCount})</button>
+                  <button type="button" data-dl-filter="today" class="pb-2 border-b-2 border-transparent text-[#5F6170] hover:text-[#18181F] whitespace-nowrap">Today (${todayCount})</button>
+                  <button type="button" data-dl-filter="exams" class="pb-2 border-b-2 border-transparent text-[#5F6170] hover:text-[#18181F] whitespace-nowrap">Exams (${visibleExams.length})</button>
                 </div>
-              </a>
-
-              <a href="#student/vault" class="student-card card-3d p-3.5 flex flex-col justify-between group">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#2563EB]/10 to-[#4F46E5]/15 border border-indigo-200/70 text-[#4F46E5] flex items-center justify-center mb-2">
-                  <span class="material-symbols-outlined text-[20px]">menu_book</span>
-                </div>
-                <div>
-                  <h3 class="font-headline text-xs font-semibold text-[#1E1B4B]">Study Vault</h3>
-                  <p class="text-[10px] text-slate-500 mt-0.5">${materials.length} files</p>
-                </div>
-              </a>
-
-              <a href="#student/assignments" class="student-card card-3d p-3.5 flex flex-col justify-between group">
-                <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mb-2">
-                  <span class="material-symbols-outlined text-[20px]">assignment</span>
-                </div>
-                <div>
-                  <h3 class="font-headline text-xs font-semibold text-[#1E1B4B]">Assignments</h3>
-                  <p class="text-[10px] text-slate-500 mt-0.5">${pendingCount} due</p>
-                </div>
-              </a>
-
-              <a href="#student/assignments?tab=notices" class="student-card card-3d p-3.5 flex flex-col justify-between group">
-                <div class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mb-2">
-                  <span class="material-symbols-outlined text-[20px]">campaign</span>
-                </div>
-                <div>
-                  <h3 class="font-headline text-xs font-semibold text-[#1E1B4B]">Notices</h3>
-                  <p class="text-[10px] text-slate-500 mt-0.5">${notices.length} alerts</p>
-                </div>
-              </a>
-            </div>
-          </section>
-
-          <!-- Smart Academic Deadlines & Exams Dashboard -->
-          ${(() => {
-            const visibleAsgs = (assignments || []).filter((a) => !a.targetClass || a.targetClass === 'ALL' || (student.department && a.targetClass.toLowerCase().includes(student.department.toLowerCase())));
-            const visibleExams = (store.state.exams || []).filter((ex) => !ex.targetClass || ex.targetClass === 'ALL' || (student.department && ex.targetClass.toLowerCase().includes(student.department.toLowerCase())));
-            const pendingList = visibleAsgs.filter((a) => a.status === 'Pending').map((a) => ({ a, dl: getDeadlineDetails(a, 'assignment') }));
-            const overdueCount = pendingList.filter((x) => x.dl.isOverdue).length;
-            const todayCount = pendingList.filter((x) => x.dl.isToday).length;
-            const completedCount = visibleAsgs.filter((a) => a.status !== 'Pending').length;
-            return `
-              <section id="smartDeadlinesDash" class="space-y-3">
-                <div class="flex items-center justify-between">
-                  <h2 class="font-headline text-base font-bold text-[#1E1B4B] flex items-center gap-1.5">
-                    <span class="material-symbols-outlined text-[#4F46E5] text-[20px]">event_upcoming</span>
-                    <span>Smart Academic Deadlines</span>
-                  </h2>
-                  <a href="#student/assignments" class="text-xs font-code text-[#4F46E5] font-semibold hover:underline">View All</a>
-                </div>
-                <div class="grid grid-cols-4 gap-2 text-center">
-                  <div class="student-card p-2.5"><span class="text-[10px] text-slate-500 block">Overdue</span><span class="font-code text-sm font-bold text-rose-600">${overdueCount}</span></div>
-                  <div class="student-card p-2.5"><span class="text-[10px] text-slate-500 block">Today</span><span class="font-code text-sm font-bold text-amber-600">${todayCount}</span></div>
-                  <div class="student-card p-2.5"><span class="text-[10px] text-slate-500 block">Done</span><span class="font-code text-sm font-bold text-emerald-600">${completedCount}</span></div>
-                  <div class="student-card p-2.5"><span class="text-[10px] text-slate-500 block">Exams</span><span class="font-code text-sm font-bold text-[#7C3AED]">${visibleExams.length}</span></div>
-                </div>
-                ${pendingList.length > 0 ? `
-                  <div class="space-y-2.5">
-                    ${pendingList.slice(0, 3).map(({ a, dl }) => `
-                      <div class="student-card card-3d p-3.5 flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                          <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="font-code text-[10px] font-semibold text-[#4F46E5]">${esc(a.course)}</span>
-                            ${a.teacherName ? `<span class="text-[10px] text-slate-400">• ${esc(a.teacherName)}</span>` : ''}
-                          </div>
-                          <h3 class="font-headline text-sm font-bold text-[#1E1B4B] truncate">${esc(a.title)}</h3>
-                          <p class="text-[11px] font-code text-slate-500 mt-0.5">Due: ${esc(dl.formattedDate)} ${dl.formattedTime ? '• ' + esc(dl.formattedTime) : ''}</p>
-                          <p class="text-[11px] font-code font-semibold ${dl.isOverdue ? 'text-rose-600' : 'text-[#2563EB]'} mt-0.5" data-countdown-asg="${esc(a.id)}">Remaining: ${esc(dl.remainingText)}</p>
-                        </div>
-                        <div class="flex flex-col items-end gap-1.5 shrink-0">
-                          <span class="px-2 py-0.5 rounded-full font-code text-[10px] font-semibold border ${dl.badgeTone}">${esc(dl.statusText)}</span>
-                          <a href="#student/assignments" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-[#4F46E5] text-[11px] font-semibold hover:bg-indigo-100">Open Details</a>
-                        </div>
-                      </div>
-                    `).join('')}
-                  </div>
-                ` : ''}
-                ${visibleExams.length > 0 ? `
-                  <div class="space-y-2">
-                    <h3 class="font-headline text-xs font-bold uppercase tracking-wider text-slate-500">Upcoming Examinations</h3>
-                    ${visibleExams.slice(0, 3).map((ex) => {
-                      const dl = getDeadlineDetails(ex, 'exam');
-                      return `
-                        <div class="student-card p-3 flex items-center justify-between gap-3">
-                          <div class="min-w-0">
-                            <p class="font-code text-[10px] text-[#7C3AED] font-semibold">${esc(ex.courseCode || 'EXAM')}</p>
-                            <h4 class="font-headline text-sm font-bold text-[#1E1B4B] truncate">${esc(ex.title)}</h4>
-                            <p class="text-[11px] font-code text-slate-500">${esc(dl.formattedDate)} • ${esc(ex.time || '')}${ex.venue ? ' • ' + esc(ex.venue) : ''}</p>
-                          </div>
-                          <span class="px-2.5 py-1 rounded-full font-code text-[10px] font-semibold border shrink-0 ${dl.badgeTone}">${esc(dl.remainingText)}</span>
-                        </div>
-                      `;
-                    }).join('')}
-                  </div>
-                ` : ''}
+                <div id="deadlinesListHost" class="divide-y divide-[#E4E4EA]"></div>
               </section>
-            `;
-          })()}
 
-          <!-- Live Attendance & Academic Performance (Real-Time Supabase Synced) -->
-          <section id="studentLiveAcademicsHost" class="space-y-4">
-            <div class="student-card p-5 text-center text-xs text-slate-500">
-              <span class="material-symbols-outlined animate-spin text-[#4F46E5] text-[20px]">progress_activity</span>
-              <p class="mt-1">Loading live attendance &amp; marks...</p>
+              <!-- Live Attendance & Marks Flat Panels -->
+              <div id="studentLiveAcademicsHost" class="space-y-4">
+                <div class="m1-panel p-4 text-[13px] text-[#5F6170]">Loading attendance &amp; marks…</div>
+              </div>
+
+              <!-- Compact Quick List -->
+              <section class="m1-panel divide-y divide-[#E4E4EA] overflow-hidden">
+                <a href="#student/vault" class="px-4 py-3 flex items-center justify-between text-[14px] hover:bg-[#FAFAFB] transition-colors">
+                  <span class="flex items-center gap-2.5 font-medium text-[#18181F]"><span class="material-symbols-outlined text-[18px] text-[#5F6170]">menu_book</span>Study Vault</span>
+                  <span class="text-[12px] text-[#5F6170] m1-tabular">${materials.length} files</span>
+                </a>
+                <a href="#student/assignments" class="px-4 py-3 flex items-center justify-between text-[14px] hover:bg-[#FAFAFB] transition-colors">
+                  <span class="flex items-center gap-2.5 font-medium text-[#18181F]"><span class="material-symbols-outlined text-[18px] text-[#5F6170]">assignment</span>Assignments</span>
+                  <span class="text-[12px] text-[#5F6170] m1-tabular">${pendingCount} due</span>
+                </a>
+                <a href="#student/assignments?tab=notices" class="px-4 py-3 flex items-center justify-between text-[14px] hover:bg-[#FAFAFB] transition-colors">
+                  <span class="flex items-center gap-2.5 font-medium text-[#18181F]"><span class="material-symbols-outlined text-[18px] text-[#5F6170]">campaign</span>Notices</span>
+                  <span class="text-[12px] text-[#5F6170] m1-tabular">${notices.length} alerts</span>
+                </a>
+                <a href="#student/analytics" class="px-4 py-3 flex items-center justify-between text-[14px] hover:bg-[#FAFAFB] transition-colors">
+                  <span class="flex items-center gap-2.5 font-medium text-[#18181F]"><span class="material-symbols-outlined text-[18px] text-[#5F6170]">monitoring</span>My Academics</span>
+                  <span class="text-[12px] text-[#4F46E5] font-medium">Full report</span>
+                </a>
+              </section>
             </div>
-          </section>
+          </div>
 
-          <!-- Dynamic Timetable & Scheduled Classes Section -->
-          <section id="timetableDynamicSection" class="space-y-3.5">
-            <!-- Timetable cards dynamically injected by renderTimetableEngine -->
-          </section>
-
-          <!-- Upcoming Events -->
           ${events.length > 0 ? `
-            <section class="space-y-2.5">
-              <h2 class="font-headline text-base font-bold text-[#1E1B4B]">Campus Events</h2>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                ${events.slice(0, 3).map((ev) => `
-                  <div class="student-card card-3d p-3.5">
-                    <span class="font-code text-[11px] text-[#4F46E5] font-semibold">${esc(ev.date)} ${ev.time ? `• ${esc(ev.time)}` : ''}</span>
-                    <h3 class="font-headline text-sm font-semibold text-[#1E1B4B] mt-0.5">${esc(ev.title)}</h3>
-                    ${ev.venue ? `<p class="text-xs text-slate-500 mt-0.5">${esc(ev.venue)}</p>` : ''}
+            <section class="m1-panel overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-[#E4E4EA]">
+                <h2 class="text-[17px] leading-[24px] font-semibold text-[#18181F]">Campus Events</h2>
+              </div>
+              <div class="divide-y divide-[#E4E4EA]">
+                ${events.slice(0, 4).map((ev) => `
+                  <div class="px-5 py-3 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <h3 class="text-[14px] font-medium text-[#18181F] truncate">${esc(ev.title)}</h3>
+                      ${ev.venue ? `<p class="text-[12px] text-[#5F6170]">${esc(ev.venue)}</p>` : ''}
+                    </div>
+                    <span class="text-[12px] text-[#5F6170] m1-tabular shrink-0">${esc(ev.date)}</span>
                   </div>
                 `).join('')}
               </div>
             </section>
           ` : ''}
-        </main>
-
-        ${renderStudentBottomNav('student/home')}
+        </div>
       </div>
+
+      ${renderStudentBottomNav('student/home')}
     </div>
   `;
+
+  // Deadlines filter state & renderer
+  let dlFilter = 'all';
+  const dlHost = container.querySelector('#deadlinesListHost');
+  function renderDeadlinesList() {
+    if (!dlHost) return;
+    if (dlFilter === 'exams') {
+      dlHost.innerHTML = visibleExams.length === 0
+        ? `<div class="p-4 text-[13px] text-[#5F6170]">No upcoming examinations scheduled.</div>`
+        : visibleExams.slice(0, 5).map((ex) => {
+            const dl = getDeadlineDetails(ex, 'exam');
+            return `
+              <div class="px-4 py-3 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="text-[14px] font-medium text-[#18181F] truncate">${esc(ex.title)}</div>
+                  <div class="text-[12px] text-[#5F6170] m1-tabular">${esc(ex.courseCode || 'Exam')} · ${esc(dl.formattedDate)} ${ex.time ? '· ' + esc(ex.time) : ''}</div>
+                </div>
+                <span class="text-[12px] font-medium text-[#4F46E5] m1-tabular shrink-0">${esc(dl.remainingText)}</span>
+              </div>
+            `;
+          }).join('');
+      return;
+    }
+    const filtered = dlFilter === 'overdue'
+      ? pendingList.filter((x) => x.dl.isOverdue)
+      : dlFilter === 'today'
+      ? pendingList.filter((x) => x.dl.isToday)
+      : pendingList;
+    dlHost.innerHTML = filtered.length === 0
+      ? `<div class="p-4 text-[13px] text-[#5F6170]">No ${dlFilter === 'all' ? 'pending' : dlFilter} assignments.</div>`
+      : filtered.slice(0, 5).map(({ a, dl }) => `
+          <a href="#student/assignments" class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFB] transition-colors">
+            <div class="min-w-0">
+              <div class="text-[14px] font-medium text-[#18181F] truncate">${esc(a.title)}</div>
+              <div class="text-[12px] text-[#5F6170] m1-tabular mt-0.5">${esc(a.course)} · Due ${esc(dl.formattedDate)}</div>
+            </div>
+            ${dl.isOverdue
+              ? `<span class="px-2 py-0.5 rounded-[6px] bg-rose-50 text-rose-700 text-[11px] font-medium shrink-0">Overdue</span>`
+              : `<span class="text-[12px] text-[#5F6170] m1-tabular shrink-0">${esc(dl.remainingText)}</span>`}
+          </a>
+        `).join('');
+  }
+  renderDeadlinesList();
+  container.querySelectorAll('[data-dl-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      dlFilter = btn.dataset.dlFilter;
+      container.querySelectorAll('[data-dl-filter]').forEach((b) => {
+        const active = b.dataset.dlFilter === dlFilter;
+        b.className = `pb-2 border-b-2 whitespace-nowrap ${active ? 'border-[#4F46E5] text-[#18181F]' : 'border-transparent text-[#5F6170] hover:text-[#18181F]'}`;
+      });
+      renderDeadlinesList();
+    });
+  });
 
   // Attach live classroom join buttons
   container.querySelectorAll('[data-join-live]').forEach((btn) => {
@@ -446,77 +393,58 @@ export function renderStudentHome(container) {
         return;
       }
       const p = data.profile;
-      const attPct = Math.max(0, Math.min(100, Number(p.attendancePercentage || 0)));
-      const radius = 34;
-      const circum = 2 * Math.PI * radius;
-      const offset = circum - (attPct / 100) * circum;
-      const cb = p.categoryBreakdown || {};
+      const workingDays = Number(p.workingDays || 0);
+      const hasAttendance = workingDays > 0;
+      const attPct = hasAttendance ? Math.max(0, Math.min(100, Number(p.attendancePercentage || 0))) : null;
+      const hasMarks = Number(p.totalMaxMarks || 0) > 0;
+      const todayStatus = p.todayAttendance?.status || 'NOT_YET_MARKED';
 
       acadHost.innerHTML = `
-        ${p.lowAttendanceWarning ? `
-          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
+        ${hasAttendance && p.lowAttendanceWarning ? `
+          <div class="m1-panel p-3.5 border-rose-200 bg-rose-50/70 text-[13px] text-rose-700 flex items-center gap-2">
             <span class="material-symbols-outlined text-[18px]">warning</span>
-            <span><strong>Low Attendance Warning:</strong> ${p.attendancePercentage}% is below the ${p.minAttendanceWarning || 75}% minimum.</span>
+            <span><strong>Low attendance:</strong> <span class="m1-tabular">${attPct}%</span> is below ${p.minAttendanceWarning || 75}%.</span>
           </div>
         ` : ''}
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- Daily Attendance Card (Today's Status + Overall) -->
-          <div class="student-card card-3d p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 class="font-headline text-sm font-bold text-[#1E1B4B]">Today's Attendance</h2>
-              <a href="#student/analytics" class="text-[11px] font-code text-[#4F46E5] hover:underline">History</a>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <p class="font-code text-[11px] text-slate-500">${esc(p.todayAttendance?.date || '')}</p>
-                <p class="text-[11px] text-slate-600 truncate">${esc(p.student?.department || '')} ${p.student?.section ? '• ' + esc(p.student.section) : ''}</p>
-              </div>
-              <span class="px-3 py-1 rounded-full font-code text-xs font-bold border shrink-0 ${p.todayAttendance?.status === 'PRESENT' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : p.todayAttendance?.status === 'ABSENT' ? 'bg-rose-100 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">
-                ${p.todayAttendance?.status === 'NOT_YET_MARKED' ? 'NOT YET MARKED' : esc(p.todayAttendance?.status || 'NOT YET MARKED')}
-              </span>
-            </div>
-            ${p.todayAttendance?.status === 'NOT_YET_MARKED' ? `<p class="text-[11px] text-slate-400">Today's attendance has not been published yet.</p>` : ''}
-            <div class="flex items-center gap-4 pt-1">
-              <div class="relative w-16 h-16 shrink-0">
-                <svg class="w-16 h-16 -rotate-90" viewBox="0 0 80 80">
-                  <circle cx="40" cy="40" r="${radius}" fill="none" stroke="#E2E8F0" stroke-width="7"></circle>
-                  <circle cx="40" cy="40" r="${radius}" fill="none" stroke="${attPct < 75 ? '#E11D48' : '#2563EB'}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${circum.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"></circle>
-                </svg>
-                <div class="absolute inset-0 flex items-center justify-center font-code text-xs font-bold text-[#1E1B4B]">${attPct}%</div>
-              </div>
-              <div class="grid grid-cols-3 gap-2 flex-1 text-center text-xs">
-                <div class="p-2 rounded-lg bg-slate-50"><span class="text-[10px] text-slate-500 block">Working</span><span class="font-code font-bold text-[#1E1B4B]">${p.workingDays || 0}</span></div>
-                <div class="p-2 rounded-lg bg-emerald-50"><span class="text-[10px] text-emerald-700 block">Present</span><span class="font-code font-bold text-emerald-700">${p.presentDays || 0}</span></div>
-                <div class="p-2 rounded-lg bg-rose-50"><span class="text-[10px] text-rose-700 block">Absent</span><span class="font-code font-bold text-rose-700">${p.absentDays || 0}</span></div>
-              </div>
-            </div>
-          </div>
 
-          <!-- Academic Performance Card -->
-          <div class="student-card card-3d p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 class="font-headline text-sm font-bold text-[#1E1B4B]">Academic Performance</h2>
-              <a href="#student/analytics" class="text-[11px] font-code text-[#4F46E5] hover:underline">Full Report</a>
-            </div>
-            <div class="grid grid-cols-2 gap-2 text-xs">
-              <div class="p-2.5 rounded-xl bg-blue-50/70 border border-blue-100">
-                <span class="text-[10px] text-slate-500 block">Average Percentage</span>
-                <span class="font-code text-base font-bold text-[#2563EB]">${p.overallPerformance !== null ? p.overallPerformance + '%' : 'N/A'}</span>
-              </div>
-              <div class="p-2.5 rounded-xl bg-purple-50/70 border border-purple-100">
-                <span class="text-[10px] text-slate-500 block">Total Marks</span>
-                <span class="font-code text-base font-bold text-[#7C3AED]">${p.totalMaxMarks > 0 ? `${p.totalMarksObtained}/${p.totalMaxMarks}` : 'N/A'}</span>
-              </div>
-            </div>
-            <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5 text-center text-[10px]">
-              <div class="p-1.5 rounded-lg bg-slate-50"><span class="text-slate-500 block">Int 1</span><span class="font-code font-bold text-[#1E1B4B]">${cb.internal1 !== null && cb.internal1 !== undefined ? cb.internal1 + '%' : '—'}</span></div>
-              <div class="p-1.5 rounded-lg bg-slate-50"><span class="text-slate-500 block">Int 2</span><span class="font-code font-bold text-[#1E1B4B]">${cb.internal2 !== null && cb.internal2 !== undefined ? cb.internal2 + '%' : '—'}</span></div>
-              <div class="p-1.5 rounded-lg bg-slate-50"><span class="text-slate-500 block">Model</span><span class="font-code font-bold text-[#1E1B4B]">${cb.modelExam !== null && cb.modelExam !== undefined ? cb.modelExam + '%' : '—'}</span></div>
-              <div class="p-1.5 rounded-lg bg-slate-50"><span class="text-slate-500 block">Assign</span><span class="font-code font-bold text-[#1E1B4B]">${cb.assignmentMarks !== null && cb.assignmentMarks !== undefined ? cb.assignmentMarks + '%' : '—'}</span></div>
-              <div class="p-1.5 rounded-lg bg-slate-50"><span class="text-slate-500 block">Pract</span><span class="font-code font-bold text-[#1E1B4B]">${cb.practicalMarks !== null && cb.practicalMarks !== undefined ? cb.practicalMarks + '%' : '—'}</span></div>
-            </div>
+        <!-- Flat Attendance Panel -->
+        <section class="m1-panel p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[17px] leading-[24px] font-semibold text-[#18181F]">Attendance</h2>
+            <a href="#student/analytics" class="text-[12px] font-medium text-[#4F46E5] hover:underline">History</a>
           </div>
-        </div>
+          <div class="flex items-baseline justify-between gap-3">
+            <div class="text-[24px] leading-[32px] font-semibold text-[#18181F] m1-tabular">${hasAttendance ? `${attPct}%` : '—'}</div>
+            <span class="text-[12px] font-medium ${todayStatus === 'PRESENT' ? 'text-emerald-700' : todayStatus === 'ABSENT' ? 'text-rose-700' : 'text-[#5F6170]'}">
+              ${todayStatus === 'NOT_YET_MARKED' ? 'Not marked yet' : esc(todayStatus)}
+            </span>
+          </div>
+          ${hasAttendance ? `
+            <div class="pt-2 border-t border-[#E4E4EA] flex items-center justify-between text-[12px] text-[#5F6170] m1-tabular">
+              <span>Working: <strong class="text-[#18181F]">${workingDays}</strong></span>
+              <span>Present: <strong class="text-emerald-700">${p.presentDays || 0}</strong></span>
+              <span>Absent: <strong class="text-rose-700">${p.absentDays || 0}</strong></span>
+            </div>
+          ` : `
+            <p class="text-[12px] text-[#5F6170]">No working days recorded yet.</p>
+          `}
+        </section>
+
+        <!-- Flat Marks Panel -->
+        <section class="m1-panel p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[17px] leading-[24px] font-semibold text-[#18181F]">Marks</h2>
+            <a href="#student/analytics" class="text-[12px] font-medium text-[#4F46E5] hover:underline">Full report</a>
+          </div>
+          ${hasMarks ? `
+            <div class="flex items-baseline justify-between gap-3">
+              <div class="text-[24px] leading-[32px] font-semibold text-[#18181F] m1-tabular">${p.overallPerformance !== null ? p.overallPerformance + '%' : '—'}</div>
+              <span class="text-[12px] text-[#5F6170] m1-tabular">${p.totalMarksObtained}/${p.totalMaxMarks}</span>
+            </div>
+          ` : `
+            <p class="text-[13px] text-[#5F6170]">No examination marks recorded yet.</p>
+          `}
+        </section>
       `;
     } catch {
       acadHost.innerHTML = `<div class="student-card p-4 text-xs text-slate-500">Offline or unable to sync attendance &amp; marks.</div>`;
@@ -607,165 +535,152 @@ export function renderStudentHome(container) {
       .filter((s) => s.day.toLowerCase() === activeDay.toLowerCase())
       .sort((a, b) => a.period - b.period);
 
-    // Update Hero Banner
-    const heroClock = container.querySelector('#heroClockText');
+    // Update Plain Header Next-Class Line (single source of truth)
     const heroDayDate = container.querySelector('#heroDayDateText');
     const heroSummary = container.querySelector('#heroPeriodSummaryText');
-    if (heroClock) heroClock.textContent = `${ist.timeStr} IST`;
-    if (heroDayDate) heroDayDate.textContent = `${ist.dateStr} • ${OFFICIAL_TIMETABLE_META.className}`;
+    if (heroDayDate) heroDayDate.textContent = `${ist.dateStr} · ${OFFICIAL_TIMETABLE_META.className}`;
 
     if (heroSummary) {
       if (istStatus.status === 'WEEKEND') {
-        heroSummary.textContent = 'No Regular Classes Today • Showing Monday schedule';
+        const monFirst = OFFICIAL_TIMETABLE_SLOTS.find((s) => s.day === 'Mon' && s.period === 1);
+        heroSummary.textContent = monFirst
+          ? `Next: ${monFirst.display} · Mon ${monFirst.start}`
+          : 'Next class: Mon, 9:20 AM';
       } else if (istStatus.status === 'BEFORE_CLASSES') {
-        heroSummary.textContent = `Classes Start at 9:20 AM • Period 1 in ${560 - ist.currentMinutes}m`;
+        const nxt = istStatus.nextPeriod;
+        heroSummary.textContent = nxt
+          ? `Next: ${nxt.display} · ${nxt.start} (in ${560 - ist.currentMinutes}m)`
+          : 'Classes start at 9:20 AM';
       } else if (istStatus.status === 'LUNCH_BREAK') {
-        heroSummary.textContent = `LUNCH BREAK – 12:00 PM to 12:50 PM (${770 - ist.currentMinutes}m left)`;
+        heroSummary.textContent = `Lunch break · ${770 - ist.currentMinutes}m left`;
       } else if (istStatus.status === 'SHORT_BREAK') {
-        heroSummary.textContent = `SHORT BREAK – 2:35 PM to 2:50 PM (${890 - ist.currentMinutes}m left)`;
+        heroSummary.textContent = `Short break · ${890 - ist.currentMinutes}m left`;
       } else if (istStatus.status === 'COMPLETED') {
-        heroSummary.textContent = "Today's Classes Completed • 9:20 AM – 4:30 PM";
+        heroSummary.textContent = "Today's classes completed · Next class 9:20 AM";
       } else if (istStatus.currentPeriod) {
         const left = istStatus.currentPeriod.endMin - ist.currentMinutes;
-        heroSummary.textContent = `LIVE Period ${istStatus.currentPeriod.period}: ${istStatus.currentPeriod.display} • ${left}m left`;
+        heroSummary.textContent = `Now: ${istStatus.currentPeriod.display} · ${left}m left${istStatus.nextPeriod ? ` · Next: ${istStatus.nextPeriod.display} (${istStatus.nextPeriod.start})` : ''}`;
       } else {
-        heroSummary.textContent = `${OFFICIAL_TIMETABLE_META.department} • 7 Periods`;
+        heroSummary.textContent = `${OFFICIAL_TIMETABLE_META.department}`;
       }
     }
 
     const host = container.querySelector('#timetableDynamicSection');
     if (!host) return;
 
-    // Current & Next Period Cards (Today)
-    const curP = istStatus.currentPeriod;
-    const nxtP = istStatus.nextPeriod;
-    const liveStatusCardsHtml = `
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div class="student-card card-3d p-4 border-l-4 ${istStatus.activeBreak ? 'border-l-amber-500 bg-amber-50/40' : curP ? 'border-l-emerald-500 bg-emerald-50/30' : 'border-l-indigo-400'}">
-          <span class="font-code text-[10px] uppercase tracking-wider text-slate-500 block">Current Status</span>
-          ${istStatus.activeBreak ? `
-            <div class="font-headline text-sm font-bold text-amber-800 mt-1">${esc(istStatus.bannerText)}</div>
-            <p class="text-[11px] text-amber-700 mt-0.5">No academic class running during break</p>
-          ` : curP ? `
-            <div class="flex items-center justify-between gap-2 mt-1">
-              <span class="font-headline text-sm font-bold text-[#1E1B4B]">Period ${curP.period}: ${esc(curP.display)}</span>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-code text-[10px] font-semibold">LIVE</span>
-            </div>
-            <p class="text-[11px] text-slate-600 mt-0.5">${esc(curP.title)} ${curP.courseCode ? `(${esc(curP.courseCode)})` : ''}</p>
-            <p class="text-[11px] font-code text-[#4F46E5] mt-1">${esc(curP.start)} – ${esc(curP.end)} • ${esc(curP.facultyText)}</p>
-          ` : `
-            <div class="font-headline text-sm font-bold text-[#1E1B4B] mt-1">${esc(istStatus.bannerText)}</div>
-            <p class="text-[11px] text-slate-500 mt-0.5">${OFFICIAL_TIMETABLE_META.className}</p>
-          `}
-        </div>
-
-        <div class="student-card card-3d p-4 border-l-4 border-l-[#4F46E5]">
-          <span class="font-code text-[10px] uppercase tracking-wider text-slate-500 block">Next Period</span>
-          ${nxtP ? `
-            <div class="flex items-center justify-between gap-2 mt-1">
-              <span class="font-headline text-sm font-bold text-[#1E1B4B]">Period ${nxtP.period}: ${esc(nxtP.display)}</span>
-              <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-[#4F46E5] font-code text-[10px] font-semibold">${esc(nxtP.start)}</span>
-            </div>
-            <p class="text-[11px] text-slate-600 mt-0.5">${esc(nxtP.title)} ${nxtP.courseCode ? `(${esc(nxtP.courseCode)})` : ''}</p>
-            <p class="text-[11px] font-code text-slate-500 mt-1">${esc(nxtP.facultyText)}</p>
-          ` : `
-            <div class="font-headline text-sm font-bold text-[#1E1B4B] mt-1">${istStatus.status === 'WEEKEND' ? 'No Regular Classes Today' : "Today's Classes Completed"}</div>
-            <p class="text-[11px] text-slate-500 mt-0.5">Next regular classes resume at 9:20 AM IST (Mon–Fri)</p>
-          `}
-        </div>
-      </div>
-    `;
-
-    // View Switcher (Today's Timetable | Full Weekly Timetable | Courses & Credits)
+    // Underline View Switcher (Timeline | Weekly | Courses)
     const viewTabsHtml = `
-      <div class="flex items-center gap-1.5 p-1 rounded-xl bg-indigo-50/90 border border-indigo-100 overflow-x-auto no-scrollbar">
-        <button type="button" data-tt-tab="daily" class="btn-3d flex-1 px-3 py-1.5 rounded-lg text-xs font-label whitespace-nowrap ${studentTimetableTab === 'daily' ? 'bg-gradient-to-r from-[#2563EB] to-[#4F46E5] text-white font-semibold shadow-xs' : 'text-slate-600'}">
-          Today's Timetable
+      <div class="flex items-center gap-5 border-b border-[#E4E4EA] text-[13px] font-medium">
+        <button type="button" data-tt-tab="daily" class="pb-2.5 border-b-2 transition-colors ${studentTimetableTab === 'daily' ? 'border-[#4F46E5] text-[#18181F]' : 'border-transparent text-[#5F6170] hover:text-[#18181F]'}">
+          Timeline
         </button>
-        <button type="button" data-tt-tab="weekly" class="btn-3d flex-1 px-3 py-1.5 rounded-lg text-xs font-label whitespace-nowrap ${studentTimetableTab === 'weekly' ? 'bg-gradient-to-r from-[#2563EB] to-[#4F46E5] text-white font-semibold shadow-xs' : 'text-slate-600'}">
-          Full Weekly (Mon–Fri)
+        <button type="button" data-tt-tab="weekly" class="pb-2.5 border-b-2 transition-colors ${studentTimetableTab === 'weekly' ? 'border-[#4F46E5] text-[#18181F]' : 'border-transparent text-[#5F6170] hover:text-[#18181F]'}">
+          Weekly (Mon–Fri)
         </button>
-        <button type="button" data-tt-tab="stats" class="btn-3d flex-1 px-3 py-1.5 rounded-lg text-xs font-label whitespace-nowrap ${studentTimetableTab === 'stats' ? 'bg-gradient-to-r from-[#2563EB] to-[#4F46E5] text-white font-semibold shadow-xs' : 'text-slate-600'}">
+        <button type="button" data-tt-tab="stats" class="pb-2.5 border-b-2 transition-colors ${studentTimetableTab === 'stats' ? 'border-[#4F46E5] text-[#18181F]' : 'border-transparent text-[#5F6170] hover:text-[#18181F]'}">
           Courses &amp; Credits
         </button>
       </div>
     `;
 
-    // Day Selector Tabs (for Daily view)
+    // Single Day Selector (only ONE pill selected at a time)
     const dayPillsHtml = `
-      <div class="flex items-center justify-between gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-        <button type="button" data-select-day="today" class="btn-3d px-3 py-1.5 rounded-full text-xs font-label transition-all shrink-0 ${selectedTimetableDay === null || selectedTimetableDay.toLowerCase() === ist.day.toLowerCase()
-        ? 'bg-[#4F46E5] text-white shadow-xs font-semibold'
-        : 'bg-white border border-indigo-100 text-slate-600 hover:text-[#1E1B4B]'
-      }">
-          Today (${ist.day})
-        </button>
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
         ${daysOfWeek.map((d) => {
-        const isSelected = activeDay.toLowerCase() === d.toLowerCase();
-        const isCurrentDay = d.toLowerCase() === ist.day.toLowerCase();
-        return `
-            <button type="button" data-select-day="${d}" class="btn-3d px-3 py-1.5 rounded-full text-xs font-label transition-all shrink-0 ${isSelected && (selectedTimetableDay !== null || isWeekend)
-            ? 'bg-[#4F46E5] text-white shadow-xs font-semibold'
-            : 'bg-white border border-indigo-100 text-slate-600 hover:text-[#1E1B4B]'
-          }">
-              ${d} ${isCurrentDay ? '•' : ''}
+          const isSelected = activeDay.toLowerCase() === d.toLowerCase();
+          const isTodayCol = !isWeekend && d.toLowerCase() === ist.day.toLowerCase();
+          return `
+            <button type="button" data-select-day="${d}" class="m1-control px-3 py-1.5 text-[12px] font-medium transition-colors shrink-0 ${
+              isSelected
+                ? 'bg-[#4F46E5] text-white'
+                : 'bg-white border border-[#E4E4EA] text-[#5F6170] hover:text-[#18181F]'
+            }">
+              ${d}${isTodayCol ? ' (Today)' : ''}
             </button>
           `;
-      }).join('')}
+        }).join('')}
       </div>
     `;
 
-    // Daily Timeline (Periods 1..3, Lunch Break, Periods 4..5, Short Break, Periods 6..7)
-    const renderBreakCard = (brk) => {
-      const isActiveBreak = isTodayActive && ist.currentMinutes >= brk.startMin && ist.currentMinutes < brk.endMin;
-      return `
-        <article class="p-3.5 rounded-xl border ${isActiveBreak ? 'bg-amber-50 border-amber-400 ring-2 ring-amber-400/25 shadow-sm' : 'bg-amber-50/40 border-amber-200/80'} flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[18px]">${brk.key === 'LUNCH' ? 'restaurant' : 'coffee'}</span>
-            </span>
-            <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <span class="font-headline text-xs sm:text-sm font-bold text-amber-900">${esc(brk.label)}</span>
-                ${isActiveBreak ? `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white font-code text-[10px] font-semibold">ACTIVE</span>` : ''}
-              </div>
-              <p class="text-[11px] font-code text-amber-800/80">${esc(brk.banner)}</p>
-            </div>
-          </div>
-          <span class="font-code text-[11px] px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-amber-900 shrink-0 font-medium">${esc(brk.start)} – ${esc(brk.end)}</span>
-        </article>
-      `;
-    };
-
-    const dailyTimelineHtml = OFFICIAL_PERIOD_TIMINGS.map((row) => {
-      if (row.kind === 'BREAK') return renderBreakCard(row);
+    // Build merged consecutive timeline blocks per day (preserving breaks between blocks)
+    const timelineBlocks = [];
+    let currentGroup = null;
+    for (const row of OFFICIAL_PERIOD_TIMINGS) {
+      if (row.kind === 'BREAK') {
+        if (currentGroup) {
+          timelineBlocks.push({ kind: 'CLASS', ...currentGroup });
+          currentGroup = null;
+        }
+        timelineBlocks.push({ kind: 'BREAK', ...row });
+        continue;
+      }
       const slot = daySlots.find((s) => s.period === row.period);
-      if (!slot) return '';
-      const isLive = isTodayActive && istStatus.currentPeriod?.id === slot.id;
-      const isDone = isTodayActive && ist.currentMinutes >= slot.endMin;
-      const isLab = slot.sessionType === 'LAB';
-      return `
-        <article data-open-course-slot="${esc(slot.id)}" class="student-card card-3d p-4 cursor-pointer transition-all ${isLive ? 'border-2 border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/30' : isDone ? 'opacity-70' : ''}">
-          <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap mb-1">
-                <span class="px-2 py-0.5 rounded-full font-code text-[10px] font-semibold ${isLive ? 'bg-emerald-500 text-white' : 'bg-indigo-50 text-[#4F46E5] border border-indigo-200'}">
-                  Period ${slot.period}
-                </span>
-                ${isLab ? `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-[#7C3AED] border border-purple-200 font-code text-[10px] font-semibold">LAB</span>` : ''}
-                ${slot.room ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-code text-[10px]">${esc(slot.room)}</span>` : ''}
-                ${slot.courseCode ? `<span class="font-code text-[10px] text-slate-400">${esc(slot.courseCode)}</span>` : ''}
+      if (!slot) continue;
+      if (
+        currentGroup &&
+        currentGroup.shortName === slot.shortName &&
+        currentGroup.sessionType === slot.sessionType
+      ) {
+        currentGroup.end = slot.end;
+        currentGroup.endMin = slot.endMin;
+        currentGroup.periods.push(slot.period);
+        currentGroup.slots.push(slot);
+      } else {
+        if (currentGroup) timelineBlocks.push({ kind: 'CLASS', ...currentGroup });
+        currentGroup = {
+          id: slot.id,
+          shortName: slot.shortName,
+          display: slot.display,
+          title: slot.title,
+          sessionType: slot.sessionType,
+          courseCode: slot.courseCode,
+          room: slot.room,
+          facultyText: slot.facultyText,
+          start: slot.start,
+          end: slot.end,
+          startMin: slot.startMin,
+          endMin: slot.endMin,
+          periods: [slot.period],
+          slots: [slot],
+        };
+      }
+    }
+    if (currentGroup) timelineBlocks.push({ kind: 'CLASS', ...currentGroup });
+
+    const dailyTimelineHtml = `
+      <div class="divide-y divide-[#E4E4EA] border-t border-[#E4E4EA]">
+        ${timelineBlocks.map((blk) => {
+          if (blk.kind === 'BREAK') {
+            const isActiveBreak = isTodayActive && ist.currentMinutes >= blk.startMin && ist.currentMinutes < blk.endMin;
+            return `
+              <div class="py-2.5 flex items-center gap-4 text-[12px] ${isActiveBreak ? 'text-amber-700 font-medium' : 'text-[#5F6170]'}">
+                <span class="w-[104px] shrink-0 m1-tabular">${esc(blk.start)} – ${esc(blk.end)}</span>
+                <span>${esc(blk.label)}${isActiveBreak ? ' · Now' : ''}</span>
               </div>
-              <h3 class="font-headline text-sm font-bold text-[#1E1B4B]">${esc(slot.display)} <span class="font-normal text-xs text-slate-500">— ${esc(slot.title)}</span></h3>
-              <p class="text-[11px] text-slate-600 mt-1">${esc(slot.facultyText)}</p>
-            </div>
-            <span class="font-code text-[11px] px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[#1E1B4B] shrink-0 font-medium">
-              ${esc(slot.start)} – ${esc(slot.end)}
-            </span>
-          </div>
-        </article>
-      `;
-    }).join('');
+            `;
+          }
+          const isLive = isTodayActive && blk.slots.some((s) => istStatus.currentPeriod?.id === s.id);
+          const isDone = isTodayActive && ist.currentMinutes >= blk.endMin;
+          const periodLabel = blk.periods.length > 1
+            ? `Periods ${blk.periods[0]}–${blk.periods[blk.periods.length - 1]}`
+            : `Period ${blk.periods[0]}`;
+          return `
+            <button type="button" data-open-course-slot="${esc(blk.id)}" class="w-full text-left py-3.5 flex items-start gap-4 hover:bg-[#FAFAFB] transition-colors ${isDone ? 'opacity-65' : ''}">
+              <span class="w-[104px] shrink-0 text-[13px] font-medium m1-tabular ${isLive ? 'text-[#4F46E5]' : 'text-[#18181F]'}">${esc(blk.start)} – ${esc(blk.end)}</span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[14px] font-semibold text-[#18181F] truncate">${esc(blk.display)} — ${esc(blk.title)}</span>
+                  ${isLive ? `<span class="text-[11px] font-medium text-emerald-700 shrink-0">Live</span>` : ''}
+                </div>
+                <div class="text-[12px] text-[#5F6170] mt-0.5 m1-tabular">
+                  ${periodLabel}${blk.room ? ` · ${esc(blk.room)}` : ''}${blk.facultyText ? ` · ${esc(blk.facultyText)}` : ''}
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
 
     // Full Weekly Grid (Mon–Fri × 7 Periods + Break Rows)
     const weeklyGridHtml = `
@@ -871,18 +786,12 @@ export function renderStudentHome(container) {
 
     host.innerHTML = `
       <div class="flex items-center justify-between flex-wrap gap-2">
-        <div>
-          <h2 class="font-headline text-base font-bold text-[#1E1B4B]">Official CSE 1-A Timetable</h2>
-          <p class="text-xs text-slate-500">${esc(OFFICIAL_TIMETABLE_META.academicYear)} (${esc(OFFICIAL_TIMETABLE_META.semester)}) • Effective ${esc(OFFICIAL_TIMETABLE_META.effectiveDate)}</p>
-        </div>
-        <span class="font-code text-[11px] px-2.5 py-1 rounded-full bg-indigo-50 text-[#4F46E5] border border-indigo-200 font-semibold">
-          ${isTodayActive ? `Today (${ist.day})` : activeDay}
-        </span>
+        <h2 class="text-[17px] leading-[24px] font-semibold text-[#18181F]">Timetable</h2>
+        <span class="text-[12px] text-[#5F6170] m1-tabular">${esc(OFFICIAL_TIMETABLE_META.academicYear)} (${esc(OFFICIAL_TIMETABLE_META.semester)})</span>
       </div>
 
-      ${liveStatusCardsHtml}
       ${viewTabsHtml}
-      ${studentTimetableTab === 'daily' ? `${dayPillsHtml}<div class="space-y-2.5">${dailyTimelineHtml}</div>` : ''}
+      ${studentTimetableTab === 'daily' ? `${dayPillsHtml}${dailyTimelineHtml}` : ''}
       ${studentTimetableTab === 'weekly' ? weeklyGridHtml : ''}
       ${studentTimetableTab === 'stats' ? coursesStatsHtml : ''}
     `;

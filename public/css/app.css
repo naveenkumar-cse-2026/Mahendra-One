@@ -531,6 +531,44 @@ select.aura-input {
   background: #E5E7EB;
 }
 
+/* =========================================================================
+   MAHENDRA ONE — Student Home Design Tokens & Flat Editorial Surfaces
+   ========================================================================= */
+:root {
+  --font: 'Geist', 'Inter', system-ui, -apple-system, sans-serif;
+  --accent: #4F46E5;
+  --text: #18181F;
+  --muted: #5F6170;
+  --border: #E4E4EA;
+  --bg: #FAFAFB;
+  --surface: #FFFFFF;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+}
+
+.m1-student-home {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.m1-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+
+.m1-control {
+  border-radius: var(--radius-control);
+}
+
+.m1-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -789,4 +827,42 @@ select.aura-input {
   height: 1px;
   background: #E5E7EB;
 }
+
+/* =========================================================================
+   MAHENDRA ONE — Student Home Design Tokens & Flat Editorial Surfaces
+   ========================================================================= */
+:root {
+  --font: 'Geist', 'Inter', system-ui, -apple-system, sans-serif;
+  --accent: #4F46E5;
+  --text: #18181F;
+  --muted: #5F6170;
+  --border: #E4E4EA;
+  --bg: #FAFAFB;
+  --surface: #FFFFFF;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+}
+
+.m1-student-home {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.m1-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+
+.m1-control {
+  border-radius: var(--radius-control);
+}
+
+.m1-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
 
