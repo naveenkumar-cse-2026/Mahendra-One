@@ -986,13 +986,9 @@ export async function renderStudentPersonalAnalytics(container) {
 
   const mainEl = container.querySelector('#stuAcadMain');
   try {
-    const res = await fetch(`/api/academic/me?_t=${Date.now()}`, {
-      headers: { 'X-Auth-Token': token },
-      cache: 'no-store',
-    });
-    const d = await res.json();
-    if (!res.ok || !d.ok) {
-      mainEl.innerHTML = `<div class="student-card p-6 text-xs text-rose-600">${esc(d.error || 'Please sign in as a student to view your academic dashboard.')}</div>`;
+    const d = await store.getAcademicMe();
+    if (!d || !d.ok) {
+      mainEl.innerHTML = `<div class="student-card p-6 text-xs text-rose-600">${esc(d?.error || 'Please sign in as a student to view your academic dashboard.')}</div>`;
       return;
     }
     const p = d.profile;

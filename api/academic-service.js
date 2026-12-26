@@ -447,7 +447,7 @@ async function generateAiAcademicReport({ db, scope, targetId, staffUser = null,
     }
     const profile = computeStudentAcademicProfile(db, stu);
     prompt = [
-      'You are an Academic Performance Analyst for Live AI Classroom.',
+      'You are an Academic Performance Analyst for MAHENDRA ONE (Mahendra Engineering College).',
       'STRICT RULE: Use ONLY the actual recorded data below. Never invent marks, attendance dates, or scores. If any section has 0 records, explicitly state that data is missing.',
       `Student: ${profile.student.name} (${profile.student.regNo}), Dept: ${profile.student.department || 'N/A'}`,
       `Attendance: ${profile.attendancePercentage}% (${profile.attendanceRecordCount} recorded session(s))`,
@@ -461,7 +461,7 @@ async function generateAiAcademicReport({ db, scope, targetId, staffUser = null,
   } else {
     const overview = computeAdminAnalyticsOverview(db, staffUser);
     prompt = [
-      'You are an Academic Performance Analyst for Live AI Classroom.',
+      'You are an Academic Performance Analyst for MAHENDRA ONE (Mahendra Engineering College).',
       'STRICT RULE: Use ONLY the actual recorded statistics below. Never invent numbers or students. Explicitly note any missing data.',
       `KPIs: ${JSON.stringify(overview.kpis)}`,
       `Subject Averages: ${JSON.stringify(overview.charts.subjectAverages)}`,

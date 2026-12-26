@@ -93,8 +93,8 @@ function Get-DefaultDb {
     updatedAt = (Get-Date).ToUniversalTime().ToString("o")
     emergencyAlert = $null
     settings = @{
-      collegeName = ""
-      shortName = "Live AI Classroom"
+      collegeName = "MAHENDRA ENGINEERING COLLEGE"
+      shortName = "MAHENDRA ONE"
       collegeCode = ""
       domain = ""
       address = ""
@@ -580,7 +580,7 @@ if ($BindAddress -eq "127.0.0.1") {
 
 Write-Host ""
 Write-Host "==========================================================" -ForegroundColor Magenta
-Write-Host "  LIVE AI CLASSROOM PRO - SECURE REAL-TIME SERVER ONLINE" -ForegroundColor Cyan
+Write-Host "  MAHENDRA ONE - SECURE REAL-TIME SERVER ONLINE" -ForegroundColor Cyan
 Write-Host "  URL:  http://localhost:$Port/" -ForegroundColor Green
 Write-Host "  DB:   $DbPath" -ForegroundColor Gray
 Write-Host "  AUTH: PBKDF2-SHA256 Protected (v2.0-secure)" -ForegroundColor Yellow

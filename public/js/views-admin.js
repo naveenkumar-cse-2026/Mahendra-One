@@ -647,11 +647,11 @@ export function renderAdminDashboard(container) {
 
           <!-- Operational Row -->
           <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <!-- Left 2 Cols: Live AI Classroom Hub -->
+            <!-- Left 2 Cols: MAHENDRA ONE Faculty Hub -->
             <div class="lg:col-span-2 admin-card p-6 space-y-5">
               <div class="flex items-center justify-between flex-wrap gap-2">
                 <div>
-                  <h2 class="font-headline text-lg font-bold text-[#0F172A]">Live AI Classroom Hub</h2>
+                  <h2 class="font-headline text-lg font-bold text-[#0F172A]">MAHENDRA ONE Classroom Hub</h2>
                   <p class="text-slate-500 text-xs mt-0.5">Real-time status of registered faculty classrooms</p>
                 </div>
                 <span class="px-3 py-1 rounded-full ${liveTeachers.length > 0 ? 'bg-blue-50 border-blue-200 text-[#2563EB]' : 'bg-slate-100 border-slate-200 text-slate-500'} border font-code text-xs flex items-center gap-1.5">
@@ -1972,7 +1972,7 @@ export function renderAdminResources(container) {
                       </div>
                     </div>
                     ${m.type === 'image' && m.fileDataUrl ? `
-                      <img src="${m.fileDataUrl}" alt="${esc(m.title)}" class="w-full max-h-32 object-cover rounded border border-glass-border" />
+                      <img loading="lazy" decoding="async" src="${m.fileDataUrl}" alt="${esc(m.title)}" class="w-full max-h-32 object-cover rounded border border-glass-border" />
                     ` : ''}
                     <p class="text-[11px] text-[#64748B]/65">${esc(m.meta || m.author)}</p>
                   </div>
@@ -2783,7 +2783,7 @@ export function renderAdminTimetable(container) {
             ${timetableImage ? `
               <div class="space-y-2">
                 <div class="rounded-xl bg-[#F0F8FF] border border-[#4A90E2]/20 p-3 overflow-auto flex justify-center">
-                  <img src="${timetableImage.url || timetableImage.fallbackUrl || timetableImage.dataUrl || '/assets/college-timetable.png'}" alt="Official College Timetable" onerror="this.onerror=null; this.src='/assets/college-timetable.png';" class="max-w-full h-auto rounded-lg object-contain" />
+                  <img loading="lazy" decoding="async" src="${timetableImage.url || timetableImage.fallbackUrl || timetableImage.dataUrl || '/assets/college-timetable.png'}" alt="Official College Timetable" onerror="this.onerror=null; this.src='/assets/college-timetable.png';" class="max-w-full h-auto rounded-lg object-contain" />
                 </div>
                 <div class="flex items-center justify-between text-[11px] font-code text-[#64748B]/60">
                   <span>File: ${esc(timetableImage.fileName)}</span>

@@ -2,7 +2,7 @@ const STORAGE_KEY = 'live_ai_classroom_db_v1';
 const SESSION_KEY = 'live_ai_classroom_student_session_v2';
 const ADMIN_SESSION_KEY = 'live_ai_classroom_admin_session_v2';
 const API_KEY_STORAGE = 'live_ai_classroom_gemini_key';
-const CHANNEL_NAME = 'live-ai-classroom-sync';
+const CHANNEL_NAME = 'mahendra-one-sync';
 
 const DEMO_IDS = {
   students: new Set(['stu-1', 'stu-2', 'stu-3', 'stu-4']),
@@ -28,8 +28,8 @@ export function getInitialSeed() {
     updatedAt: new Date().toISOString(),
     emergencyAlert: null,
     settings: {
-      collegeName: '',
-      shortName: 'Live AI Classroom',
+      collegeName: 'MAHENDRA ENGINEERING COLLEGE',
+      shortName: 'MAHENDRA ONE',
       collegeCode: '',
       domain: '',
       address: '',
@@ -220,6 +220,69 @@ class RealTimeStore {
     }
   }
 
+  async getPublicConfig() {
+    const now = Date.now();
+    if (this._configCache && now - this._configCacheAt < 600000) return this._configCache;
+    if (this._configInFlight) return this._configInFlight;
+    try {
+      const raw = sessionStorage.getItem('mahendra_one_cfg_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && now - parsed.ts < 600000 && parsed.data?.ok) {
+          this._configCache = parsed.data;
+          this._configCacheAt = parsed.ts;
+          return this._configCache;
+        }
+      }
+    } catch {}
+    this._configInFlight = fetch('/api/config')
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((cfg) => {
+        if (cfg && cfg.ok) {
+          this._configCache = cfg;
+          this._configCacheAt = Date.now();
+          try { sessionStorage.setItem('mahendra_one_cfg_v1', JSON.stringify({ ts: this._configCacheAt, data: cfg })); } catch {}
+        }
+        return cfg;
+      })
+      .catch(() => ({}))
+      .finally(() => { this._configInFlight = null; });
+    return this._configInFlight;
+  }
+
+  async getAcademicMe({ force = false } = {}) {
+    const tok = this.getSession()?.token || '';
+    if (!tok) return { ok: false, error: 'Not authenticated' };
+    const now = Date.now();
+    if (!force && this._academicMeCache && this._academicMeToken === tok && now - this._academicMeCacheAt < 60000) {
+      return this._academicMeCache;
+    }
+    if (!force && this._academicMeInFlight) return this._academicMeInFlight;
+    this._academicMeInFlight = fetch(`/api/academic/me?_t=${now}`, {
+      headers: { 'X-Auth-Token': tok },
+      cache: 'no-store',
+    })
+      .then(async (r) => ({ ok: r.ok, data: await r.json().catch(() => ({})) }))
+      .then(({ ok, data }) => {
+        if (ok && data?.ok) {
+          this._academicMeCache = data;
+          this._academicMeToken = tok;
+          this._academicMeCacheAt = Date.now();
+        }
+        return data;
+      })
+      .catch(() => ({ ok: false }))
+      .finally(() => { this._academicMeInFlight = null; });
+    return this._academicMeInFlight;
+  }
+
+  _getActiveAuthToken() {
+    const hash = typeof window !== 'undefined' ? (window.location.hash || '') : '';
+    const isAdminRoute = hash.startsWith('#admin') || hash.startsWith('#staff') || hash.startsWith('#teacher');
+    if (isAdminRoute && this.getAdminSession()?.token) return this.getAdminSession().token;
+    return this.getSession()?.token || this.getAdminSession()?.token || '';
+  }
+
   async _initSupabaseRealtime() {
     if (typeof window === 'undefined' || (window.location.protocol !== 'http:' && window.location.protocol !== 'https:')) return;
     if (this._realtimeInitInFlight || this._realtimeSubscribed) return;
@@ -235,10 +298,8 @@ class RealTimeStore {
     }
 
     try {
-      const res = await fetch(`/api/config?_t=${Date.now()}`, { cache: 'no-store' });
-      if (!res.ok) return;
-      const cfg = await res.json();
-      if (!cfg.ok || !cfg.supabaseUrl || !cfg.supabaseAnonKey) return;
+      const cfg = await this.getPublicConfig();
+      if (!cfg?.ok || !cfg.supabaseUrl || !cfg.supabaseAnonKey) return;
 
       const createClient = window.supabase?.createClient;
       if (typeof createClient !== 'function') {
@@ -249,7 +310,7 @@ class RealTimeStore {
       if (!this.realtimeClient) {
         this.realtimeClient = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
           auth: { persistSession: false, autoRefreshToken: false },
-          global: { headers: { 'x-application-name': 'live-ai-classroom-client' } }
+          global: { headers: { 'x-application-name': 'mahendra-one-client' } }
         });
       }
 
@@ -308,9 +369,13 @@ class RealTimeStore {
 
     if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
       try {
-        const res = await fetch(`/api/state?_t=${Date.now()}`, {
+        const tok = this._getActiveAuthToken();
+        const hdrs = { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' };
+        if (tok) hdrs['X-Auth-Token'] = tok;
+        this._academicMeCache = null;
+        const res = await fetch(`/api/state?omitLogo=1&_t=${Date.now()}`, {
           cache: 'no-store',
-          headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' },
+          headers: hdrs,
         });
         const ct = (res.headers.get('content-type') || '').toLowerCase();
         if (res.ok && ct.includes('application/json')) {
@@ -407,6 +472,7 @@ class RealTimeStore {
   startHeartbeat() {
     if (this.heartbeatTimer) return; // already running
     const send = async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       const token = this.getSession()?.token;
       if (!token || !this.serverConnected) return;
       try {
@@ -596,9 +662,13 @@ class RealTimeStore {
     if (this._refreshInFlight) return this._refreshInFlight;
     this._refreshInFlight = (async () => {
       try {
-        const res = await fetch(`/api/state?_t=${Date.now()}`, {
+        const tok = this._getActiveAuthToken();
+        const hdrs = { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' };
+        if (tok) hdrs['X-Auth-Token'] = tok;
+        this._academicMeCache = null;
+        const res = await fetch(`/api/state?omitLogo=1&_t=${Date.now()}`, {
           cache: 'no-store',
-          headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' },
+          headers: hdrs,
         });
         const ct = (res.headers.get('content-type') || '').toLowerCase();
         if (res.ok && ct.includes('application/json')) {

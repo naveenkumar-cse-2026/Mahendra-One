@@ -245,7 +245,7 @@ export function renderStudentHome(container) {
 
         <main class="px-5 pt-5 space-y-6 animate-enter">
           <div class="flex items-center justify-between text-[11px] gap-2">
-            <span class="font-code text-slate-500 truncate">${esc(settings.collegeName || 'Live AI Classroom')}</span>
+            <span class="font-code text-slate-500 truncate">${esc(settings.collegeName || 'MAHENDRA ONE — Mahendra Engineering College')}</span>
             ${renderSyncPill()}
           </div>
 
@@ -440,12 +440,8 @@ export function renderStudentHome(container) {
     const tok = store.getSession()?.token || '';
     if (!acadHost || !tok) return;
     try {
-      const res = await fetch(`/api/academic/me?_t=${Date.now()}`, {
-        headers: { 'X-Auth-Token': tok },
-        cache: 'no-store',
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok || !data.profile) {
+      const data = await store.getAcademicMe();
+      if (!data || !data.ok || !data.profile) {
         acadHost.innerHTML = `<div class="student-card p-4 text-xs text-slate-500">Unable to load live academic records right now.</div>`;
         return;
       }
@@ -1077,7 +1073,7 @@ export function renderStudyVault(container) {
             <button data-close-modal class="text-[#64748B] hover:text-[#172B4D]"><span class="material-symbols-outlined">close</span></button>
           </div>
           <div class="p-5 space-y-4">
-            ${mat.type === 'image' && mat.fileDataUrl ? `<img src="${mat.fileDataUrl}" alt="${esc(mat.title)}" class="w-full max-h-80 object-contain rounded-lg bg-[#E6F4FF] border border-glass-border" />` : ''}
+            ${mat.type === 'image' && mat.fileDataUrl ? `<img loading="lazy" decoding="async" src="${mat.fileDataUrl}" alt="${esc(mat.title)}" class="w-full max-h-80 object-contain rounded-lg bg-[#E6F4FF] border border-glass-border" />` : ''}
             ${mat.summary ? `<div class="p-4 rounded-xl bg-white/85 border border-glass-border text-xs text-[#172B4D] whitespace-pre-wrap">${esc(mat.summary)}</div>` : ''}
             <div class="flex items-center gap-2">
               <button id="modalDlMatBtn" type="button" class="flex-1 py-2.5 rounded-lg bg-gradient-to-r from-[#4A90E2] to-[#2563EB] text-white text-xs font-label flex items-center justify-center gap-1.5">

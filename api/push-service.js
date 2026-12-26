@@ -36,9 +36,9 @@ function getVapidConfig() {
 
 function getDefaultNotificationTemplates() {
   return {
-    exam: 'Live AI Classroom: {subject} ({code}) exam on {date} at {time}. Venue: {venue}.',
-    assignment: 'Live AI Classroom: New assignment "{title}" ({course}) due {due}. Please submit before deadline.',
-    class: 'Live AI Classroom: Upcoming class {subject} ({code}) starts at {time} ({faculty}).',
+    exam: 'MAHENDRA ONE: {subject} ({code}) exam on {date} at {time}. Venue: {venue}.',
+    assignment: 'MAHENDRA ONE: New assignment "{title}" ({course}) due {due}. Please submit before deadline.',
+    class: 'MAHENDRA ONE: Upcoming class {subject} ({code}) starts at {time} ({faculty}).',
     notice: 'Important College Notice: {title} — {body}',
     material: 'New Study Material Available: {subject} — {title}. Open Study Materials to view.',
   };

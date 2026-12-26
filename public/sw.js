@@ -1,4 +1,4 @@
-// Live AI Classroom PRO Service Worker — Web Push & Android Notification Handler
+// MAHENDRA ONE Service Worker — Web Push & Android Notification Handler
 self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
@@ -9,8 +9,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'Live AI Classroom PRO',
-    body: 'You have a new classroom notification.',
+    title: 'MAHENDRA ONE',
+    body: 'You have a new campus notification.',
     url: '/#student/home',
     tag: 'classroom-alert'
   };
@@ -36,7 +36,7 @@ self.addEventListener('push', (event) => {
   };
 
   event.waitUntil(
-    self.registration.showNotification(payload.title || 'Live AI Classroom PRO', options)
+    self.registration.showNotification(payload.title || 'MAHENDRA ONE', options)
   );
 });
 

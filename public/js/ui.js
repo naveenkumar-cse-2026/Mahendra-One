@@ -256,8 +256,8 @@ export function renderAdminSidebar(activeRoute) {
                 : `<span class="material-symbols-outlined text-[22px]">school</span>`}
             </div>
             <div>
-              <span class="font-headline text-base font-bold text-[#0F172A] tracking-tight block leading-tight">Live AI</span>
-              <span class="font-code text-[10px] text-[#2563EB] font-semibold uppercase tracking-wider block">Classroom Pro</span>
+              <span class="font-headline text-base font-bold text-[#0F172A] tracking-tight block leading-tight">MAHENDRA ONE</span>
+              <span class="font-code text-[10px] text-[#2563EB] font-semibold uppercase tracking-wider block">Mahendra Engineering College</span>
             </div>
           </a>
           <button id="closeMobileSidebarBtn" type="button" class="lg:hidden text-slate-400 hover:text-[#0F172A] p-1 rounded-md">
@@ -585,8 +585,7 @@ export async function enableWebPushNotifications(token) {
     showToast('Push notifications are not supported on this browser.', 'error');
     return { ok: false, error: 'Unsupported browser' };
   }
-  const cfgRes = await fetch('/api/config');
-  const cfg = await cfgRes.json().catch(() => ({}));
+  const cfg = await store.getPublicConfig();
   if (!cfg.pushEnabled || !cfg.vapidPublicKey) {
     showToast('Push server keys (VAPID) are not configured on Vercel yet.', 'warning');
     return { ok: false, error: 'VAPID not configured' };

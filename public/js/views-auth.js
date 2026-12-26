@@ -31,22 +31,23 @@ export function renderWelcomeView(container) {
           <div class="relative w-24 h-24 rounded-3xl bg-gradient-to-tr from-[#2563EB] via-[#4F46E5] to-[#7C3AED] p-[3px] shadow-2xl">
             <div class="w-full h-full rounded-[21px] bg-white flex items-center justify-center overflow-hidden">
               ${settings.logoDataUrl
-                ? `<img src="${esc(settings.logoDataUrl)}" class="w-full h-full object-cover" alt="Live AI Classroom Logo" />`
+                ? `<img src="${esc(settings.logoDataUrl)}" class="w-full h-full object-cover" alt="MAHENDRA ONE Logo" />`
                 : `<span class="material-symbols-outlined text-[46px] text-[#4F46E5]">school</span>`}
             </div>
           </div>
         </div>
 
         <div class="space-y-2 welcome-text-rise">
-          <p class="font-code text-[11px] tracking-[0.28em] uppercase text-blue-200 font-semibold">LIVE AI CLASSROOM</p>
-          <h1 class="font-headline text-2xl sm:text-3xl font-bold tracking-tight text-white">Your Smart Campus. One Connected Classroom.</h1>
+          <p class="font-code text-[11px] tracking-[0.28em] uppercase text-blue-200 font-semibold">MAHENDRA EDUCATIONAL INSTITUTIONS</p>
+          <h1 class="font-headline text-2xl sm:text-3xl font-bold tracking-tight text-white">MAHENDRA ONE</h1>
+          <p class="text-xs sm:text-sm text-blue-100/90 font-medium">Mahendra Engineering College • Unified Digital Campus</p>
         </div>
 
         <!-- STEP 2: CONTINUE SCREEN -->
         <div id="welcomeContinueCard" class="rounded-2xl bg-white/10 backdrop-blur-xl border border-white/15 p-6 space-y-4 shadow-2xl welcome-text-rise-delay">
           <div class="space-y-1">
-            <h2 class="font-headline text-lg font-bold text-white">Welcome to Live AI Classroom</h2>
-            <p class="text-xs text-blue-100/85">Your learning experience, simplified.</p>
+            <h2 class="font-headline text-lg font-bold text-white">Welcome to MAHENDRA ONE</h2>
+            <p class="text-xs text-blue-100/85">Your academic portal, simplified.</p>
           </div>
           <button id="welcomeContinueBtn" type="button" class="btn-3d w-full py-3 rounded-xl bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#7C3AED] hover:brightness-110 text-white font-label font-semibold text-sm shadow-lg flex items-center justify-center gap-2 transition-all">
             <span>Continue</span>
@@ -87,8 +88,8 @@ export function renderAuthView(container) {
           </div>
 
           <div>
-            <h1 class="text-2xl font-bold text-[#1E1B4B] tracking-tight">${esc(settings.shortName || 'Live AI Classroom')}</h1>
-            <p class="text-slate-500 text-xs font-medium mt-1">${esc(settings.collegeName || 'Academic Learning Portal')}</p>
+            <h1 class="text-2xl font-bold text-[#1E1B4B] tracking-tight">${esc(settings.shortName === 'Live AI Classroom' ? 'MAHENDRA ONE' : (settings.shortName || 'MAHENDRA ONE'))}</h1>
+            <p class="text-slate-500 text-xs font-medium mt-1">${esc(settings.collegeName || 'Mahendra Engineering College')}</p>
           </div>
 
           <!-- Segmented Tab -->
@@ -258,7 +259,7 @@ export function renderAuthView(container) {
             <span class="material-symbols-outlined text-[14px] text-[#4F46E5]">shield</span>
             PBKDF2-SHA256 Secured University Authentication
           </p>
-          <p class="text-[10px] text-slate-400">${esc(settings.collegeName || 'Live AI Classroom')} • ${esc(settings.aiEngineVersion)}</p>
+          <p class="text-[10px] text-slate-400">${esc(settings.collegeName || 'Mahendra Engineering College')} • MAHENDRA ONE</p>
         </footer>
       </div>
     </div>
@@ -438,7 +439,7 @@ export function renderAdminLoginView(container) {
           </div>
           <div>
             <h1 class="font-headline text-2xl font-bold text-[#0F172A] tracking-tight">Administrator Console</h1>
-            <p class="text-slate-500 text-xs mt-1">${esc(settings.collegeName || 'Live AI Classroom PRO')}</p>
+            <p class="text-slate-500 text-xs mt-1">${esc(settings.collegeName || 'Mahendra Engineering College')} • MAHENDRA ONE</p>
           </div>
         </header>
 

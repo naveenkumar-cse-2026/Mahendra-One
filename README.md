@@ -1,6 +1,6 @@
-# Live AI Classroom PRO
+# MAHENDRA ONE
 
-Zero-dependency real-time academic platform (Student Portal + Secured Admin Operations Console + Dual Local & Vercel Serverless Cloud Backend).
+Official Digital Campus & Academic Platform for **Mahendra Engineering College** (*Mahendra Educational Institutions*) — Student Portal + Secured Admin Operations Console + Dual Local & Vercel Serverless Cloud Backend.
 
 ## Architecture & Project Structure
 ```text

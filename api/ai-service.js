@@ -1,5 +1,5 @@
 /**
- * Centralized Server-Side AI Service — Live AI Classroom (25 Capabilities)
+ * Centralized Server-Side AI Service — MAHENDRA ONE (25 Capabilities)
  * - Uses Google Gemini Interactions API with free-tier model (gemini-3.8-flash) & text-embedding-004
  * - Enforces role-based tool access, rate limiting, per-user daily quota, and usage logging
  * - NEVER exposes GEMINI_API_KEY to the frontend
@@ -376,7 +376,7 @@ function buildToolPrompt(toolId, input, db, session, officialSlots = []) {
 
   switch (toolId) {
     case 'study-assistant':
-      return `You are the Live AI Classroom Study Assistant. Language: ${input.language || 'English'} (support Tamil and English clearly). Use uploaded materials if relevant:\n${materialsSummary}\n\nQuestion: ${input.prompt}`;
+      return `You are the MAHENDRA ONE Study Assistant (Mahendra Engineering College). Language: ${input.language || 'English'} (support Tamil and English clearly). Use uploaded materials if relevant:\n${materialsSummary}\n\nQuestion: ${input.prompt}`;
     case 'pdf-summarizer':
       return `Summarize the following extracted PDF study notes into: (1) Executive Summary, (2) Bullet Key Points, (3) Important Exam Questions. If the user asked a question about the PDF, answer it accurately.\nUser Question: ${input.question || 'Provide full summary and key points.'}\n\nExtracted Text:\n${String(input.text || '').slice(0, 14000)}`;
     case 'quiz-generator':
@@ -410,7 +410,7 @@ function buildToolPrompt(toolId, input, db, session, officialSlots = []) {
       return `Generate an Attendance Insights Report from these official attendance percentages. Flag students below 75% and summarize department trends. Note: Never modify official attendance records.\n\nRecords:\n${att}`;
     }
     case 'college-helpdesk':
-      return `You are the Official Live AI Classroom Admin Helpdesk. Answer ONLY using the authorized college data below. If information is missing, state that clearly.\n\nNotices:\n${noticesSummary}\n\nAssignments:\n${asgSummary}\n\nExams:\n${examsSummary}\n\nOfficial CSE 1-A Timetable:\n${ttSummary}\n\nAdmin Query: ${input.prompt}`;
+      return `You are the Official MAHENDRA ONE Admin Helpdesk (Mahendra Engineering College). Answer ONLY using the authorized college data below. If information is missing, state that clearly.\n\nNotices:\n${noticesSummary}\n\nAssignments:\n${asgSummary}\n\nExams:\n${examsSummary}\n\nOfficial CSE 1-A Timetable:\n${ttSummary}\n\nAdmin Query: ${input.prompt}`;
     case 'smart-notifications':
       return `Draft concise, professional SMS and Portal Notice reminders (under 160 chars for SMS) for the following upcoming college items. Clearly mark as DRAFT requiring Admin approval before sending.\n\nExams:\n${examsSummary}\n\nAssignments:\n${asgSummary}\n\nAdmin Request: ${input.prompt || 'Draft reminders for upcoming exams and deadlines.'}`;
     case 'timetable-assistant':

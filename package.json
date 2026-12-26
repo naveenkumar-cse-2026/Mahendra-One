@@ -1,7 +1,7 @@
 {
-  "name": "live-ai-classroom-pro",
+  "name": "mahendra-one",
   "version": "2.0.0",
-  "description": "Live AI Classroom PRO - Vercel Serverless Architecture",
+  "description": "MAHENDRA ONE - Mahendra Engineering College Digital Campus Platform",
   "private": true,
   "engines": {
     "node": ">=18.x"

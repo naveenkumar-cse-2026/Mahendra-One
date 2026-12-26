@@ -1,5 +1,5 @@
 /**
- * ENORA LIVE AI CLASSROOM PRO - Vercel Serverless Backend API
+ * MAHENDRA ONE (Mahendra Engineering College) - Vercel Serverless Backend API
  *
  * Platform: Vercel Serverless Functions (Node.js runtime)
  * Architecture: (req, res) standard Node.js HTTP handler
@@ -103,7 +103,7 @@ function getSupabase() {
     const { createClient } = require('@supabase/supabase-js');
     _supabase = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false },
-      global: { headers: { 'x-application-name': 'live-ai-classroom-backend' } }
+      global: { headers: { 'x-application-name': 'mahendra-one-backend' } }
     });
     console.log(`[Supabase] Client initialized (key type: ${_supabaseKeyType})`);
     return _supabase;
@@ -182,7 +182,7 @@ async function supabaseGetSession(token) {
   try {
     const { data, error } = await sb
       .from('app_sessions')
-      .select('*')
+      .select('token, user_id, role, user_name, created_at, expires_at')
       .eq('token', token)
       .gt('expires_at', new Date().toISOString())
       .single();
@@ -313,7 +313,7 @@ function makeInitials(name = '') {
 // =========================================================================
 let cachedDb = null;
 let cachedDbAt = 0;
-const DB_CACHE_TTL_MS = 3000;
+const DB_CACHE_TTL_MS = 15000;
 let cachedAuth = null;
 let cachedSessions = {};
 let sessionsLoaded = false;
@@ -449,7 +449,7 @@ function getInitialDb() {
     emergencyAlert: null,
     settings: {
       collegeName: 'MAHENDRA ENGINEERING COLLEGE',
-      shortName: 'Live AI Classroom',
+      shortName: 'MAHENDRA ONE',
       collegeCode: '2609',
       domain: 'mahendra.info',
       address: 'Tiruchengode - Salem Main Rd, Mahendhirapuri, Mallasamudram West, Tamil Nadu 637503',
@@ -764,7 +764,17 @@ function removeSession(token) {
   supabaseRemoveSession(token).catch(() => {});
 }
 
-function sanitizeDbForClient(db) {
+function sanitizeDbForClient(db, session = null, { omitLogo = false } = {}) {
+  if (!session) {
+    const publicSettings = db.settings ? { ...db.settings } : {};
+    if (omitLogo && publicSettings.logoDataUrl) publicSettings.logoDataUrl = '/api/logo';
+    return {
+      revision: db.revision || 1,
+      updatedAt: db.updatedAt || new Date().toISOString(),
+      emergencyAlert: db.emergencyAlert || null,
+      settings: publicSettings,
+    };
+  }
   const copy = JSON.parse(JSON.stringify(db));
   // Strip private & heavy route-specific collections from /api/state (reduces egress by ~70%+)
   delete copy.pushSubscriptions;
@@ -784,6 +794,15 @@ function sanitizeDbForClient(db) {
   delete copy.sentDeadlineReminders;
   delete copy.personalReminders;
   delete copy.smsLogs;
+  if (omitLogo && copy.settings && copy.settings.logoDataUrl) {
+    copy.settings.logoDataUrl = '/api/logo';
+  }
+  if (session.role === 'student') {
+    delete copy.activityLog;
+    if (Array.isArray(copy.students)) {
+      copy.students = copy.students.filter((s) => s && String(s.id) === String(session.userId));
+    }
+  }
   if (Array.isArray(copy.students)) {
     copy.students.forEach((s) => {
       if (s) {
@@ -978,43 +997,8 @@ module.exports = async function handler(req, res) {
     const auth = needsAuthDoc ? await loadAuth() : (cachedAuth || getInitialAuth());
 
     // =====================================================================
-    // ENDPOINTS
+    // ENDPOINTS (note: /api/version, /api/config, /api/health GET handled above)
     // =====================================================================
-
-    // 1. Health
-    if (reqPath === '/api/health') {
-      const hasSecret = !!(process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SECRET_KEY);
-      const hasKey = hasSecret || !!(process.env.SUPABASE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY);
-      const sbConfigured = !!(process.env.SUPABASE_URL && hasKey);
-      return sendJson(res, 200, {
-        ok: true,
-        authEnabled: true,
-        serverVersion: '3.1-supabase-realtime',
-        revision: db.revision || 1,
-        serverTime: new Date().toISOString(),
-        storage: {
-          supabase: sbConfigured ? 'configured' : 'not-configured',
-          supabaseServiceKey: hasSecret,
-          upstash: !!(process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL)
-        }
-      });
-    }
-
-    // 1b. Public Config — GET /api/config (safe public config for Supabase Realtime & Web Push)
-    if (reqPath === '/api/config') {
-      if (method !== 'GET') return sendJson(res, 405, { ok: false, error: 'Method Not Allowed' });
-      const url = process.env.SUPABASE_URL || '';
-      const anonKey = process.env.SUPABASE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '';
-      const vapid = getVapidConfig();
-      return sendJson(res, 200, {
-        ok: true,
-        supabaseUrl: url,
-        supabaseAnonKey: anonKey,
-        realtimeEnabled: Boolean(url && anonKey),
-        vapidPublicKey: vapid.configured ? vapid.publicKey : '',
-        pushEnabled: vapid.configured
-      });
-    }
 
     // 1c. Supabase Status — GET /api/supabase/status (admin only)
     if (reqPath === '/api/supabase/status') {
@@ -1119,19 +1103,6 @@ module.exports = async function handler(req, res) {
         'Access-Control-Allow-Origin': '*'
       });
       return res.end(buffer);
-    }
-
-    // 2. Version
-    if (reqPath === '/api/version') {
-      if (method !== 'GET') {
-        return sendJson(res, 405, { ok: false, error: 'Method Not Allowed' });
-      }
-      return sendJson(res, 200, {
-        revision: db.revision || 1,
-        updatedAt: db.updatedAt || new Date().toISOString(),
-        authEnabled: true,
-        serverVersion: '2.0-vercel'
-      });
     }
 
     // 2b. Official CSE 1-A Timetable (Read-Only Single Source of Truth)
@@ -1506,9 +1477,27 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 200, { ok: true });
     }
 
-    // 10. Data: State GET
+    // 10. Data: State GET (role-scoped + optional ?omitLogo=1 for cached logo)
     if (reqPath === '/api/state' && method === 'GET') {
-      return sendJson(res, 200, sanitizeDbForClient(db));
+      const omitLogo = new URL(req.url || '', 'http://localhost').searchParams.get('omitLogo') === '1';
+      return sendJson(res, 200, sanitizeDbForClient(db, session, { omitLogo }));
+    }
+
+    // 10b. Cacheable College Logo endpoint (eliminates 45KB inline base64 from repeated /api/state)
+    if (reqPath === '/api/logo' && method === 'GET') {
+      const dataUrl = db?.settings?.logoDataUrl || '';
+      const m = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
+      if (!m) {
+        res.statusCode = 404;
+        return res.end('Logo not configured');
+      }
+      const buf = Buffer.from(m[2], 'base64');
+      res.writeHead(200, {
+        'Content-Type': m[1] || 'image/jpeg',
+        'Content-Length': buf.length,
+        'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
+      });
+      return res.end(buf);
     }
 
     // 11. Data: State PUT / POST
@@ -1739,7 +1728,7 @@ module.exports = async function handler(req, res) {
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
       const smsRes = await sendRealSms({
         to: norm.e164,
-        message: `Live AI Classroom: Your mobile verification OTP is ${otpCode}. Valid for 10 minutes.`,
+        message: `MAHENDRA ONE: Your mobile verification OTP is ${otpCode}. Valid for 10 minutes.`,
       });
 
       db.smsLogs = Array.isArray(db.smsLogs) ? db.smsLogs : [];
@@ -2067,7 +2056,7 @@ module.exports = async function handler(req, res) {
         });
       }
       const resPush = await broadcastPushToDbSubscribers(db, {
-        title: 'Live AI Classroom',
+        title: 'MAHENDRA ONE',
         body: `Push notifications are active for ${session.name}!`,
         url: session.role === 'admin' ? '#admin/dashboard' : '#student/home',
         targetUserId: session.userId,

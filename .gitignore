@@ -5,8 +5,9 @@ node_modules/
 scratch/
 Mobile Devices/
 
-# Ephemeral sessions and runtime data
+# Ephemeral sessions, credentials, and runtime data
 data/sessions.json
+data/auth.json
 *.log
 
 # System & Editor files

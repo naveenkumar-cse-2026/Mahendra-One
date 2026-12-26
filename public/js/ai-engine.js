@@ -173,7 +173,7 @@ export async function generateTutorReply(userPrompt, courseCode = 'CS-402') {
   // Try live Gemini API first if configured
   if (store.getGeminiKey()) {
     try {
-      const livePrompt = `You are Live AI Tutor (CS-Academic Core v4.2) for university course ${courseCode}. Answer concisely with academic clarity, include any key formula on its own line starting with "FORMULA:", and keep under 220 words.\n\nStudent Question: ${q}`;
+      const livePrompt = `You are MAHENDRA ONE AI Tutor (Mahendra Engineering College) for university course ${courseCode}. Answer concisely with academic clarity, include any key formula on its own line starting with "FORMULA:", and keep under 220 words.\n\nStudent Question: ${q}`;
       const text = await callGeminiAPI(livePrompt);
       if (text) {
         const formulaLine = text.split('\n').find((l) => l.startsWith('FORMULA:'));
