@@ -961,6 +961,248 @@ export async function renderAdminAcademicAnalytics(container, mode = 'admin') {
   await loadOverview();
 }
 
+function cleanMarkdownDisplay(text) {
+  return String(text || '')
+    .replace(/^#{1,6}\s*/gm, '')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/__(.*?)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .trim();
+}
+
+function toneBadgeCls(toneOrStatus) {
+  const s = String(toneOrStatus || '').toLowerCase();
+  if (s === 'green' || s.includes('good') || s === 'low') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  if (s === 'red' || s.includes('critical') || s === 'high') return 'bg-rose-50 text-rose-700 border-rose-200';
+  if (s === 'orange' || s.includes('need') || s.includes('attention') || s === 'medium') return 'bg-amber-50 text-amber-700 border-amber-200';
+  return 'bg-blue-50 text-blue-700 border-blue-200';
+}
+
+function renderStructuredStudentReport(report, p) {
+  if (!report) {
+    return `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">Click <strong>"Generate My Analysis"</strong> to create your 10-section university academic assessment report based on your live Supabase records.</div>`;
+  }
+  const d = report.reportData;
+  const snap = report.profileSnapshot || {};
+  const genDate = report.createdAt ? new Date(report.createdAt).toLocaleString('en-IN') : new Date().toLocaleString('en-IN');
+
+  if (!d || typeof d !== 'object') {
+    return `
+      <div class="space-y-3">
+        <div class="text-[11px] text-slate-500">Generated on ${esc(genDate)}</div>
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">${esc(cleanMarkdownDisplay(report.reportText))}</div>
+      </div>
+    `;
+  }
+
+  const workingDays = Number(snap.workingDays ?? p.workingDays ?? 0);
+  const attPct = workingDays > 0 ? Number(snap.attendancePercentage ?? p.attendancePercentage ?? 0) : null;
+  const asgTotal = Number(snap.assignmentsTotal ?? p.assignmentStats?.total ?? 0);
+  const asgComp = Number(snap.assignmentsCompleted ?? p.assignmentStats?.completed ?? 0);
+  const asgPct = asgTotal > 0 ? Math.round((asgComp / asgTotal) * 100) : null;
+  const intAvg = snap.internalAverage ?? p.internalAverage ?? null;
+  const examAvg = snap.overallPerformance ?? p.overallPerformance ?? null;
+  const cb = snap.categoryBreakdown || p.categoryBreakdown || {};
+
+  const ov = d.studentOverview || {};
+  const op = d.overallPerformance || {};
+  const strengths = Array.isArray(d.strengths) ? d.strengths : [];
+  const painPoints = Array.isArray(d.painPoints) ? d.painPoints : [];
+  const subjects = Array.isArray(d.subjectAnalysis) ? d.subjectAnalysis : [];
+  const att = d.attendanceAnalysis || {};
+  const asg = d.assignmentAnalysis || {};
+  const ex = d.examAnalysis || {};
+  const plan = d.improvementPlan || {};
+  const rec = d.finalRecommendations || {};
+
+  return `
+    <div class="space-y-5 text-xs">
+      <!-- 1. Student Overview -->
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h4 class="font-headline text-sm font-bold text-[#1E1B4B]">1. Student Overview</h4>
+          <span class="px-2.5 py-0.5 rounded-full border font-semibold text-[11px] ${toneBadgeCls(ov.statusTone || ov.overallStatus)}">${esc(ov.overallStatus || 'Assessment Ready')}</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div><span class="text-slate-400 block text-[10px]">Student Name</span><strong class="text-[#1E1B4B]">${esc(p.student?.name || snap.name || '—')}</strong></div>
+          <div><span class="text-slate-400 block text-[10px]">Register Number</span><strong class="text-[#1E1B4B]">${esc(p.student?.regNo || snap.regNo || '—')}</strong></div>
+          <div><span class="text-slate-400 block text-[10px]">Department &amp; Year</span><strong class="text-[#1E1B4B]">${esc(p.student?.department || snap.department || '—')} · ${esc(p.student?.year || snap.year || '—')}</strong></div>
+        </div>
+        <div class="text-[11px] text-slate-600 flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-200/70">
+          <span>${esc(cleanMarkdownDisplay(ov.summaryLine || ''))}</span>
+          <span class="text-slate-400">Generated: ${esc(genDate)}</span>
+        </div>
+      </div>
+
+      <!-- 2. Overall Academic Performance -->
+      <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="font-headline text-sm font-bold text-[#1E1B4B]">2. Overall Academic Performance</h4>
+          ${op.statusLabel ? `<span class="px-2 py-0.5 rounded-full border text-[11px] font-semibold ${toneBadgeCls(op.statusTone)}">${esc(op.statusLabel)}</span>` : ''}
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/70">
+            <span class="text-[10px] text-slate-500 block">Attendance</span>
+            <strong class="text-sm text-[#1E1B4B]">${attPct !== null ? `${attPct}%` : 'Not marked'}</strong>
+            <div class="h-1.5 rounded-full bg-slate-200 mt-1.5 overflow-hidden"><div class="h-full bg-[#2563EB] progress-smooth" style="width:${attPct ?? 0}%"></div></div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/70">
+            <span class="text-[10px] text-slate-500 block">Assignments</span>
+            <strong class="text-sm text-[#1E1B4B]">${asgPct !== null ? `${asgPct}%` : 'None'}</strong>
+            <div class="h-1.5 rounded-full bg-slate-200 mt-1.5 overflow-hidden"><div class="h-full bg-emerald-500 progress-smooth" style="width:${asgPct ?? 0}%"></div></div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/70">
+            <span class="text-[10px] text-slate-500 block">Internal Avg</span>
+            <strong class="text-sm text-[#1E1B4B]">${intAvg !== null ? `${intAvg}%` : 'No marks'}</strong>
+            <div class="h-1.5 rounded-full bg-slate-200 mt-1.5 overflow-hidden"><div class="h-full bg-[#4F46E5] progress-smooth" style="width:${intAvg ?? 0}%"></div></div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/70">
+            <span class="text-[10px] text-slate-500 block">Exam Average</span>
+            <strong class="text-sm text-[#1E1B4B]">${examAvg !== null ? `${examAvg}%` : 'No marks'}</strong>
+            <div class="h-1.5 rounded-full bg-slate-200 mt-1.5 overflow-hidden"><div class="h-full bg-[#7C3AED] progress-smooth" style="width:${examAvg ?? 0}%"></div></div>
+          </div>
+        </div>
+        <p class="text-slate-700 leading-relaxed">${esc(cleanMarkdownDisplay(op.summary || ''))}</p>
+        ${op.consistency ? `<p class="text-[11px] text-slate-500"><strong>Consistency:</strong> ${esc(cleanMarkdownDisplay(op.consistency))}</p>` : ''}
+      </div>
+
+      <!-- 3. Academic Strengths -->
+      <div class="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-2.5">
+        <h4 class="font-headline text-sm font-bold text-emerald-900">3. Academic Strengths</h4>
+        ${strengths.length ? strengths.map((s) => `
+          <div class="p-3 rounded-lg bg-white border border-emerald-200/80 space-y-1">
+            <div class="font-semibold text-emerald-900">${esc(cleanMarkdownDisplay(s.title))}</div>
+            <p class="text-slate-700">${esc(cleanMarkdownDisplay(s.explanation))}</p>
+            ${s.evidence ? `<p class="text-[11px] text-emerald-700"><strong>Evidence:</strong> ${esc(cleanMarkdownDisplay(s.evidence))}</p>` : ''}
+            ${s.impact ? `<p class="text-[11px] text-slate-500"><strong>Positive Impact:</strong> ${esc(cleanMarkdownDisplay(s.impact))}</p>` : ''}
+          </div>
+        `).join('') : '<p class="text-slate-600">Insufficient recorded data to establish verified strengths yet.</p>'}
+      </div>
+
+      <!-- 4. IMPORTANT PAIN POINTS (Weaknesses & Pain Points) -->
+      <div class="p-4 rounded-xl bg-rose-50/70 border-2 border-rose-200 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="font-headline text-sm font-bold text-rose-900 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[18px] text-rose-600">report</span>
+            <span>4. Important Pain Points &amp; Weaknesses</span>
+          </h4>
+        </div>
+        ${painPoints.length ? painPoints.map((pp) => `
+          <div class="p-3 rounded-lg bg-white border border-rose-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-rose-950">${esc(cleanMarkdownDisplay(pp.title))}</strong>
+              <span class="px-2 py-0.5 rounded-full border text-[10px] font-semibold ${toneBadgeCls(pp.priority)}">${esc(pp.priority || 'Medium')} Priority</span>
+            </div>
+            <p class="text-slate-700"><strong>What is wrong:</strong> ${esc(cleanMarkdownDisplay(pp.whatIsWrong))}</p>
+            ${pp.evidence ? `<p class="text-[11px] text-slate-600"><strong>Supporting Evidence:</strong> ${esc(cleanMarkdownDisplay(pp.evidence))}</p>` : ''}
+            ${pp.whyItMatters ? `<p class="text-[11px] text-slate-600"><strong>Why it matters:</strong> ${esc(cleanMarkdownDisplay(pp.whyItMatters))}</p>` : ''}
+            ${pp.consequence ? `<p class="text-[11px] text-rose-700"><strong>Possible Consequence:</strong> ${esc(cleanMarkdownDisplay(pp.consequence))}</p>` : ''}
+          </div>
+        `).join('') : '<p class="text-slate-600">No critical academic pain points detected from current records.</p>'}
+      </div>
+
+      <!-- 5. Subject-Wise Analysis -->
+      <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2.5">
+        <h4 class="font-headline text-sm font-bold text-[#1E1B4B]">5. Subject-Wise Analysis</h4>
+        ${subjects.length ? `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${subjects.map((sub) => `
+              <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <strong class="text-[#1E1B4B]">${esc(cleanMarkdownDisplay(sub.subject))}</strong>
+                  <span class="px-2 py-0.5 rounded-full border text-[10px] font-semibold ${toneBadgeCls(sub.statusTone || sub.status)}">${esc(sub.status || 'Insufficient Data')}</span>
+                </div>
+                <div class="text-[11px] text-[#4F46E5] font-semibold">${esc(cleanMarkdownDisplay(sub.marksDisplay || 'Insufficient Data'))}</div>
+                ${sub.strengths ? `<p class="text-[11px] text-slate-600"><strong>Strengths:</strong> ${esc(cleanMarkdownDisplay(sub.strengths))}</p>` : ''}
+                ${sub.weaknesses ? `<p class="text-[11px] text-slate-600"><strong>Weaknesses:</strong> ${esc(cleanMarkdownDisplay(sub.weaknesses))}</p>` : ''}
+                ${sub.suggestion ? `<p class="text-[11px] text-slate-700"><strong>Suggestion:</strong> ${esc(cleanMarkdownDisplay(sub.suggestion))}</p>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        ` : '<p class="text-slate-500">Insufficient Data — no subject-wise marks have been recorded yet.</p>'}
+      </div>
+
+      <!-- 6. Attendance & 7. Assignment Analysis -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2">
+          <h4 class="font-headline text-sm font-bold text-[#1E1B4B]">6. Attendance Analysis</h4>
+          <p class="text-[11px] text-slate-600">Present: <strong>${snap.presentDays ?? p.presentDays ?? 0}</strong> · Absent: <strong>${snap.absentDays ?? p.absentDays ?? 0}</strong> · Working: <strong>${workingDays}</strong></p>
+          ${att.consistency ? `<p class="text-slate-700"><strong>Consistency:</strong> ${esc(cleanMarkdownDisplay(att.consistency))}</p>` : ''}
+          ${att.concerns ? `<p class="text-slate-700"><strong>Concerns:</strong> ${esc(cleanMarkdownDisplay(att.concerns))}</p>` : ''}
+          ${att.target ? `<p class="text-[11px] text-[#2563EB] font-semibold">Target: ${esc(cleanMarkdownDisplay(att.target))}</p>` : ''}
+        </div>
+        <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2">
+          <h4 class="font-headline text-sm font-bold text-[#1E1B4B]">7. Assignment &amp; Coursework</h4>
+          <p class="text-[11px] text-slate-600">Total: <strong>${asgTotal}</strong> · Completed: <strong>${asgComp}</strong> · Pending: <strong>${snap.assignmentsPending ?? 0}</strong> · Overdue: <strong class="text-rose-600">${snap.assignmentsOverdue ?? 0}</strong></p>
+          ${asg.priorities ? `<p class="text-slate-700"><strong>Priorities:</strong> ${esc(cleanMarkdownDisplay(asg.priorities))}</p>` : ''}
+          ${asg.schedule ? `<p class="text-slate-700"><strong>Recommended Schedule:</strong> ${esc(cleanMarkdownDisplay(asg.schedule))}</p>` : ''}
+        </div>
+      </div>
+
+      <!-- 8. Examination & Internal Assessment Analysis -->
+      <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2">
+        <h4 class="font-headline text-sm font-bold text-[#1E1B4B]">8. Examination &amp; Internal Assessment Analysis</h4>
+        <div class="grid grid-cols-5 gap-1.5 text-center text-[10px]">
+          <div class="p-2 rounded bg-slate-50"><span class="text-slate-500 block">Int 1</span><strong>${cb.internal1 ?? '—'}</strong></div>
+          <div class="p-2 rounded bg-slate-50"><span class="text-slate-500 block">Int 2</span><strong>${cb.internal2 ?? '—'}</strong></div>
+          <div class="p-2 rounded bg-slate-50"><span class="text-slate-500 block">Model</span><strong>${cb.modelExam ?? '—'}</strong></div>
+          <div class="p-2 rounded bg-slate-50"><span class="text-slate-500 block">Assign</span><strong>${cb.assignmentMarks ?? '—'}</strong></div>
+          <div class="p-2 rounded bg-slate-50"><span class="text-slate-500 block">Pract</span><strong>${cb.practicalMarks ?? '—'}</strong></div>
+        </div>
+        ${ex.readiness ? `<p class="text-slate-700"><strong>Readiness:</strong> ${esc(cleanMarkdownDisplay(ex.readiness))}</p>` : ''}
+        ${ex.summary ? `<p class="text-slate-600">${esc(cleanMarkdownDisplay(ex.summary))}</p>` : ''}
+      </div>
+
+      <!-- 9. RECOMMENDED ACTION PLAN (Personalized Improvement Plan) -->
+      <div class="p-4 rounded-xl bg-blue-50/70 border-2 border-blue-200 space-y-3">
+        <h4 class="font-headline text-sm font-bold text-[#1E3A8A]">9. Recommended Action Plan</h4>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          ${[
+            { key: 'today', label: 'TODAY' },
+            { key: 'thisWeek', label: 'THIS WEEK' },
+            { key: 'thisMonth', label: 'THIS MONTH' },
+          ].map(({ key, label }) => {
+            const items = Array.isArray(plan[key]) ? plan[key] : [];
+            return `
+              <div class="p-3 rounded-lg bg-white border border-blue-200/80 space-y-2">
+                <div class="text-[11px] font-bold text-[#2563EB] tracking-wide">${label}</div>
+                ${items.length ? items.map((it) => `
+                  <div class="text-[11px] border-t border-slate-100 pt-1.5 first:border-0 first:pt-0">
+                    <div class="font-semibold text-[#1E1B4B]">${esc(cleanMarkdownDisplay(it.action))}</div>
+                    <div class="text-slate-500">Expected: ${esc(cleanMarkdownDisplay(it.expectedResult))}</div>
+                  </div>
+                `).join('') : '<p class="text-[11px] text-slate-400">No immediate items.</p>'}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      <!-- 10. Final Academic Recommendations -->
+      <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2.5">
+        <h4 class="font-headline text-sm font-bold text-[#1E1B4B]">10. Final Academic Recommendations</h4>
+        ${Array.isArray(rec.topPriorities) && rec.topPriorities.length ? `
+          <div>
+            <div class="text-[11px] font-semibold text-slate-500 mb-1">Top Priorities</div>
+            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
+              ${rec.topPriorities.slice(0, 5).map((item) => `<li>${esc(cleanMarkdownDisplay(item))}</li>`).join('')}
+            </ul>
+          </div>
+        ` : ''}
+        ${Array.isArray(rec.studyHabits) && rec.studyHabits.length ? `
+          <div>
+            <div class="text-[11px] font-semibold text-slate-500 mb-1">Recommended Study Habits</div>
+            <ul class="list-disc pl-4 space-y-0.5 text-slate-700">
+              ${rec.studyHabits.map((item) => `<li>${esc(cleanMarkdownDisplay(item))}</li>`).join('')}
+            </ul>
+          </div>
+        ` : ''}
+        ${rec.finalAssessment ? `<p class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 font-medium">${esc(cleanMarkdownDisplay(rec.finalAssessment))}</p>` : ''}
+      </div>
+    </div>
+  `;
+}
+
 export async function renderStudentPersonalAnalytics(container) {
   const token = store.getSession()?.token || '';
   container.innerHTML = `
@@ -1092,24 +1334,38 @@ export async function renderStudentPersonalAnalytics(container) {
         </div>
       </section>
 
-      <section class="student-card p-4 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="font-headline text-sm font-bold text-[#1E1B4B] flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-[#2563EB] text-[18px]">psychology</span>
-            <span>My AI Academic Analysis</span>
-          </h3>
-          <button id="genMyAiBtn" type="button" class="px-3 py-1.5 rounded-lg bg-[#2563EB] text-white text-xs font-semibold">Generate My Analysis</button>
+      <section class="student-card p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h3 class="font-headline text-sm font-bold text-[#1E1B4B] flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[#2563EB] text-[18px]">psychology</span>
+              <span>My AI Academic Analysis</span>
+            </h3>
+            <p class="text-[11px] text-slate-500">University-grade 10-section assessment from your live Supabase records</p>
+          </div>
+          <button id="genMyAiBtn" type="button" class="px-3.5 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors">
+            <span class="material-symbols-outlined text-[16px]">auto_awesome</span>
+            <span>${latestRep ? 'Regenerate Analysis' : 'Generate My Analysis'}</span>
+          </button>
         </div>
-        <div id="myAiReportBody" class="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
-          ${latestRep ? esc(latestRep.reportText) : 'Click "Generate My Analysis" for personalized strengths, weak areas, and study recommendations based on your recorded marks and attendance.'}
-        </div>
+        <div id="myAiReportBody">${renderStructuredStudentReport(latestRep, p)}</div>
       </section>
     `;
 
     mainEl.querySelector('#genMyAiBtn')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
+      const bodyEl = mainEl.querySelector('#myAiReportBody');
       btn.disabled = true;
-      btn.textContent = 'Analyzing...';
+      btn.innerHTML = `<span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span><span>Analyzing Records...</span>`;
+      if (bodyEl) {
+        bodyEl.innerHTML = `
+          <div class="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2 animate-pulse">
+            <span class="material-symbols-outlined text-[#2563EB] text-[24px] animate-spin">progress_activity</span>
+            <p class="text-xs font-semibold text-[#1E1B4B]">Generating your 10-section Academic Assessment Report...</p>
+            <p class="text-[11px] text-slate-500">Analyzing attendance, marks, assignments, pain points &amp; personalized action plan</p>
+          </div>
+        `;
+      }
       try {
         const r = await fetch('/api/academic/ai-analyze', {
           method: 'POST',
@@ -1117,14 +1373,16 @@ export async function renderStudentPersonalAnalytics(container) {
           body: JSON.stringify({ scope: 'student' }),
         });
         const rep = await r.json().catch(() => ({}));
-        if (!r.ok || !rep.ok) showToast(rep.error || 'AI analysis failed.', 'error');
-        else {
-          mainEl.querySelector('#myAiReportBody').textContent = rep.report.reportText;
+        if (!r.ok || !rep.ok) {
+          showToast(rep.error || 'AI analysis failed.', 'error');
+          if (bodyEl) bodyEl.innerHTML = renderStructuredStudentReport(latestRep, p);
+        } else {
+          if (bodyEl) bodyEl.innerHTML = renderStructuredStudentReport(rep.report, p);
           showToast('Your AI Academic Analysis is ready!', 'success');
         }
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Generate My Analysis';
+        btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">refresh</span><span>Regenerate Analysis</span>`;
       }
     });
   } catch {

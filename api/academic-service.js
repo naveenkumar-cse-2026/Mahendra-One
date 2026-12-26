@@ -437,8 +437,31 @@ function computeAdminAnalyticsOverview(db, staffUser = null) {
   };
 }
 
+function safeParseAcademicJson(rawText) {
+  let s = String(rawText || '').trim();
+  s = s.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+  const firstBrace = s.indexOf('{');
+  const lastBrace = s.lastIndexOf('}');
+  if (firstBrace >= 0 && lastBrace > firstBrace) {
+    try {
+      return JSON.parse(s.slice(firstBrace, lastBrace + 1));
+    } catch {}
+  }
+  return null;
+}
+
+function stripRawMarkdown(text) {
+  return String(text || '')
+    .replace(/^#{1,6}\s*/gm, '')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/__(.*?)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .trim();
+}
+
 async function generateAiAcademicReport({ db, scope, targetId, staffUser = null, actor }) {
   let prompt = '';
+  let profileSnapshot = null;
   if (scope === 'student') {
     const stu = (db.students || []).find((s) => s && s.id === targetId);
     if (!stu) return { ok: false, statusCode: 404, error: 'Student not found' };
@@ -446,25 +469,67 @@ async function generateAiAcademicReport({ db, scope, targetId, staffUser = null,
       return { ok: false, statusCode: 403, error: 'You are not authorized to analyze students outside your assigned classes.' };
     }
     const profile = computeStudentAcademicProfile(db, stu);
+    const now = Date.now();
+    const visibleAsgs = (db.assignments || []).filter((a) => !a.targetClass || a.targetClass === 'ALL' || (stu.department && String(a.targetClass).toLowerCase().includes(String(stu.department).toLowerCase())));
+    const pendingAsgs = visibleAsgs.filter((a) => a.status === 'Pending');
+    const overdueAsgs = pendingAsgs.filter((a) => a.dueDate && !Number.isNaN(Date.parse(a.dueDate)) && Date.parse(a.dueDate) < now);
+    const deptMaterialsCount = (db.materials || []).filter((m) => !m.department || !stu.department || String(m.department).toLowerCase() === String(stu.department).toLowerCase()).length;
+
+    profileSnapshot = {
+      name: profile.student.name,
+      regNo: profile.student.regNo,
+      department: profile.student.department || 'Not specified',
+      year: profile.student.year || 'Not specified',
+      section: profile.student.section || '',
+      attendancePercentage: profile.attendancePercentage,
+      workingDays: profile.workingDays || 0,
+      presentDays: profile.presentDays || 0,
+      absentDays: profile.absentDays || 0,
+      attendanceRecordCount: profile.attendanceRecordCount || 0,
+      minAttendanceWarning: profile.minAttendanceWarning || 75,
+      overallPerformance: profile.overallPerformance,
+      internalAverage: profile.internalAverage,
+      totalMarksObtained: profile.totalMarksObtained || 0,
+      totalMaxMarks: profile.totalMaxMarks || 0,
+      categoryBreakdown: profile.categoryBreakdown || {},
+      subjectMarks: profile.subjectMarks || [],
+      examComparison: profile.examComparison || [],
+      assignmentsTotal: visibleAsgs.length,
+      assignmentsCompleted: visibleAsgs.length - pendingAsgs.length,
+      assignmentsPending: pendingAsgs.length,
+      assignmentsOverdue: overdueAsgs.length,
+      studyMaterialsCount: deptMaterialsCount,
+    };
+
     prompt = [
-      'You are an Academic Performance Analyst for MAHENDRA ONE (Mahendra Engineering College).',
-      'STRICT RULE: Use ONLY the actual recorded data below. Never invent marks, attendance dates, or scores. If any section has 0 records, explicitly state that data is missing.',
-      `Student: ${profile.student.name} (${profile.student.regNo}), Dept: ${profile.student.department || 'N/A'}`,
-      `Attendance: ${profile.attendancePercentage}% (${profile.attendanceRecordCount} recorded session(s))`,
-      `Overall Exam Average: ${profile.overallPerformance !== null ? profile.overallPerformance + '%' : 'No exam marks recorded'}`,
-      `Internal Assessment Average: ${profile.internalAverage !== null ? profile.internalAverage + '%' : 'No internal marks recorded'}`,
-      `Subject Marks: ${profile.subjectMarks.length ? JSON.stringify(profile.subjectMarks) : 'None recorded'}`,
-      `Exam Comparison: ${profile.examComparison.length ? JSON.stringify(profile.examComparison) : 'None recorded'}`,
-      `Assignments: ${profile.assignmentStats.completed}/${profile.assignmentStats.total} completed`,
-      'Provide a concise, structured report with: 1) Attendance & Consistency Trend, 2) Subject-wise Strengths & Weaknesses, 3) Exam Progress, 4) Actionable Improvement Recommendations.',
+      'You are a Senior Academic Performance Analyst & University Mentor for MAHENDRA ONE (Mahendra Engineering College).',
+      'STRICT DATA ACCURACY RULES:',
+      '1. Use ONLY the actual recorded data provided below. NEVER invent marks, subjects, dates, or achievements.',
+      '2. NEVER assume missing attendance or missing marks mean 0% performance — explicitly state "Insufficient Data" or "Not yet recorded" when records are empty.',
+      '3. Return ONLY valid JSON (no markdown, no ###, no **, no code fences) matching this exact structure:',
+      '{',
+      '  "studentOverview": { "overallStatus": "Good Standing | Needs Attention | Critical Attention | Insufficient Data", "statusTone": "green|blue|orange|red", "summaryLine": "1 concise sentence" },',
+      '  "overallPerformance": { "summary": "2-3 clear sentences in simple English", "consistency": "string", "statusLabel": "string", "statusTone": "green|blue|orange|red" },',
+      '  "strengths": [ { "title": "string", "explanation": "string", "evidence": "string", "impact": "string" } ],',
+      '  "painPoints": [ { "title": "string", "whatIsWrong": "string", "evidence": "string", "whyItMatters": "string", "consequence": "string", "priority": "High|Medium|Low" } ],',
+      '  "subjectAnalysis": [ { "subject": "string", "marksDisplay": "string", "status": "Good|Needs Improvement|Critical|Insufficient Data", "statusTone": "green|blue|orange|red", "strengths": "string", "weaknesses": "string", "suggestion": "string" } ],',
+      '  "attendanceAnalysis": { "consistency": "string", "concerns": "string", "target": "string", "note": "string" },',
+      '  "assignmentAnalysis": { "priorities": "string", "schedule": "string", "note": "string" },',
+      '  "examAnalysis": { "readiness": "string", "attentionSubjects": ["string"], "summary": "string" },',
+      '  "improvementPlan": { "today": [ { "action": "string", "expectedResult": "string" } ], "thisWeek": [ { "action": "string", "expectedResult": "string" } ], "thisMonth": [ { "action": "string", "expectedResult": "string" } ] },',
+      '  "finalRecommendations": { "topPriorities": ["string"], "studyHabits": ["string"], "targets": ["string"], "finalAssessment": "string" }',
+      '}',
+      '',
+      'STUDENT RECORDS:',
+      JSON.stringify(profileSnapshot),
     ].join('\n');
   } else {
     const overview = computeAdminAnalyticsOverview(db, staffUser);
     prompt = [
       'You are an Academic Performance Analyst for MAHENDRA ONE (Mahendra Engineering College).',
-      'STRICT RULE: Use ONLY the actual recorded statistics below. Never invent numbers or students. Explicitly note any missing data.',
+      'STRICT RULE: Use ONLY the actual recorded statistics below. Never invent numbers or students. Explicitly note any missing data. Do not use raw markdown symbols like ### or **.',
       `KPIs: ${JSON.stringify(overview.kpis)}`,
-      `Subject Averages: ${JSON.stringify(overview.charts.subjectAverages)}`,
+      `Subject Averages: ${JSON.stringify(overview.charts.subjectAvgs || overview.charts.subjectAverages)}`,
       `Class Comparison: ${JSON.stringify(overview.charts.classComparison)}`,
       `Exam Trends: ${JSON.stringify(overview.charts.examTrends)}`,
       'Provide a concise executive academic report with class strengths, risk areas, and concrete faculty interventions.',
@@ -480,12 +545,19 @@ async function generateAiAcademicReport({ db, scope, targetId, staffUser = null,
     };
   }
 
+  const parsedJson = scope === 'student' ? safeParseAcademicJson(gemRes.text) : null;
+  const cleanText = parsedJson
+    ? (parsedJson.finalRecommendations?.finalAssessment || parsedJson.overallPerformance?.summary || 'Structured academic analysis generated.')
+    : stripRawMarkdown(gemRes.text);
+
   db.academicReports = Array.isArray(db.academicReports) ? db.academicReports : [];
   const report = {
     id: 'rep-' + Date.now(),
     scope,
     targetId: targetId || 'ALL',
-    reportText: String(gemRes.text).trim(),
+    reportData: parsedJson || null,
+    profileSnapshot: profileSnapshot || null,
+    reportText: cleanText,
     model: gemRes.model || 'gemini',
     generatedBy: actor?.name || 'System',
     createdAt: new Date().toISOString(),
