@@ -3524,7 +3524,7 @@ export function renderAdminSettings(container) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = async () => {
-      await store.updateSettings({ logoDataUrl: reader.result });
+      await store.updateSettings({ logoDataUrl: reader.result, customLogoUploadedAt: new Date().toISOString() });
       showToast('Official institution logo updated!', 'success');
     };
     reader.readAsDataURL(file);
@@ -3535,7 +3535,7 @@ export function renderAdminSettings(container) {
       title: 'Remove Institution Logo',
       itemName: 'Official Crest / Logo',
       onConfirm: async () => {
-        await store.updateSettings({ logoDataUrl: '' });
+        await store.updateSettings({ logoDataUrl: '/assets/mahendra-one-logo.jpg', customLogoUploadedAt: '' });
         showToast('Institution logo removed.', 'warning');
       },
     });

@@ -1489,7 +1489,7 @@ module.exports = async function handler(req, res) {
       const m = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
       let buf = null;
       let mime = 'image/jpeg';
-      if (m && !dataUrl.startsWith('data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBxISE')) {
+      if (m && db?.settings?.customLogoUploadedAt) {
         buf = Buffer.from(m[2], 'base64');
         mime = m[1] || 'image/jpeg';
       } else {

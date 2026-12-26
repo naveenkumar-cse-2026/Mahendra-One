@@ -2,7 +2,7 @@ import { store } from './store.js';
 
 export function getBrandLogoUrl(settings) {
   const url = String(settings?.logoDataUrl || '').trim();
-  if (!url || url.startsWith('data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBxISE')) {
+  if (!url || url === '/api/logo' || (url.startsWith('data:image/') && !settings?.customLogoUploadedAt)) {
     return '/assets/mahendra-one-logo.jpg';
   }
   return url;
