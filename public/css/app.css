@@ -406,6 +406,132 @@
   transform: scale(0.98);
 }
 
+/* =========================================================================
+   MAHENDRA ONE — Reference-Matched Minimal Auth UI (Student & Admin/Staff)
+   ========================================================================= */
+.aura-auth-shell {
+  min-height: 100vh;
+  background-color: #F7F8FA;
+  font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.aura-auth-card {
+  width: 100%;
+  max-width: 430px;
+  background: #FFFFFF;
+  border: 1px solid #EAECEF;
+  border-radius: 24px;
+  box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.08), 0 4px 16px -4px rgba(15, 23, 42, 0.04);
+  position: relative;
+  overflow: hidden;
+}
+
+.aura-card-top-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 190px;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 100% at 50% 0%, rgba(99, 102, 241, 0.14) 0%, rgba(129, 140, 248, 0.05) 55%, transparent 100%);
+}
+
+.aura-card-top-grid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 170px;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(99, 102, 241, 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(99, 102, 241, 0.075) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(65% 95% at 50% 0%, #000 15%, transparent 100%);
+  mask-image: radial-gradient(65% 95% at 50% 0%, #000 15%, transparent 100%);
+}
+
+.aura-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 10px !important;
+  border: 1px solid #E5E7EB !important;
+  background: #FFFFFF;
+  color: #111827;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.aura-input::placeholder {
+  color: #9CA3AF;
+  font-size: 13.5px;
+}
+
+.aura-input:focus {
+  outline: none;
+  border-color: #111827;
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.07);
+}
+
+select.aura-input {
+  padding-right: 30px;
+}
+
+.aura-btn {
+  width: 100%;
+  height: 44px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #2A2D32 0%, #111315 100%);
+  color: #FFFFFF;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: filter 0.15s ease, transform 0.12s ease;
+}
+
+.aura-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.aura-btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.aura-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.aura-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #9CA3AF;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.aura-divider::before,
+.aura-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #E5E7EB;
+}
+
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -538,3 +664,129 @@
 .ios-btn:active {
   transform: scale(0.98);
 }
+
+/* =========================================================================
+   MAHENDRA ONE — Reference-Matched Minimal Auth UI (Student & Admin/Staff)
+   ========================================================================= */
+.aura-auth-shell {
+  min-height: 100vh;
+  background-color: #F7F8FA;
+  font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.aura-auth-card {
+  width: 100%;
+  max-width: 430px;
+  background: #FFFFFF;
+  border: 1px solid #EAECEF;
+  border-radius: 24px;
+  box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.08), 0 4px 16px -4px rgba(15, 23, 42, 0.04);
+  position: relative;
+  overflow: hidden;
+}
+
+.aura-card-top-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 190px;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 100% at 50% 0%, rgba(99, 102, 241, 0.14) 0%, rgba(129, 140, 248, 0.05) 55%, transparent 100%);
+}
+
+.aura-card-top-grid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 170px;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(99, 102, 241, 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(99, 102, 241, 0.075) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(65% 95% at 50% 0%, #000 15%, transparent 100%);
+  mask-image: radial-gradient(65% 95% at 50% 0%, #000 15%, transparent 100%);
+}
+
+.aura-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 10px !important;
+  border: 1px solid #E5E7EB !important;
+  background: #FFFFFF;
+  color: #111827;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.aura-input::placeholder {
+  color: #9CA3AF;
+  font-size: 13.5px;
+}
+
+.aura-input:focus {
+  outline: none;
+  border-color: #111827;
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.07);
+}
+
+select.aura-input {
+  padding-right: 30px;
+}
+
+.aura-btn {
+  width: 100%;
+  height: 44px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #2A2D32 0%, #111315 100%);
+  color: #FFFFFF;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: filter 0.15s ease, transform 0.12s ease;
+}
+
+.aura-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.aura-btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.aura-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.aura-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #9CA3AF;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.aura-divider::before,
+.aura-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #E5E7EB;
+}
+

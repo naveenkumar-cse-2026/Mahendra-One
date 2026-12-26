@@ -72,148 +72,134 @@ export function renderAuthView(container) {
   const domain = settings.domain || 'college.edu';
 
   container.innerHTML = `
-    <div class="theme-student ios-auth-shell min-h-screen">
-      <div class="student-shell-narrow ios-auth-enter flex flex-col justify-between p-5 sm:p-6 min-h-screen">
-        <!-- Top Brand Header -->
-        <header class="pt-6 pb-2 text-center space-y-3">
-          <div class="flex justify-center mb-1">${renderSyncPill()}</div>
-          <div class="ios-logo-enter inline-flex items-center justify-center w-16 h-16 rounded-[20px] bg-gradient-to-tr from-[#2563EB] via-[#4F46E5] to-[#7C3AED] p-[2.5px] shadow-[0_12px_28px_-8px_rgba(79,70,229,0.35)] mx-auto">
-            <div class="w-full h-full rounded-[17.5px] bg-white flex items-center justify-center overflow-hidden">
-              <img src="${esc(getBrandLogoUrl(settings))}" class="w-full h-full object-cover" alt="MAHENDRA ONE Logo" />
+    <div class="aura-auth-shell">
+      <div class="aura-auth-card px-7 sm:px-8 pt-8 pb-7">
+        <div class="aura-card-top-glow"></div>
+        <div class="aura-card-top-grid"></div>
+
+        <div class="relative z-10 space-y-5">
+          <!-- Brand + Title -->
+          <div class="text-center space-y-2">
+            <div class="flex justify-center mb-1">${renderSyncPill()}</div>
+            <div class="inline-flex items-center justify-center gap-2">
+              <img src="${esc(getBrandLogoUrl(settings))}" class="w-7 h-7 rounded-lg object-cover shadow-xs" alt="MAHENDRA ONE Logo" />
+              <span class="text-[15px] font-semibold text-[#111827] tracking-[-0.01em]">${esc(settings.shortName === 'Live AI Classroom' ? 'MAHENDRA ONE' : (settings.shortName || 'MAHENDRA ONE'))}</span>
             </div>
+            <h1 id="authHeadline" class="text-[28px] sm:text-[30px] font-bold text-[#111827] tracking-[-0.03em] leading-tight">Welcome back</h1>
+            <p id="authSubhead" class="text-[13.5px] text-[#6B7280] font-normal">Please enter your details to sign in</p>
           </div>
 
-          <div>
-            <h1 class="text-2xl font-bold text-[#1E1B4B] tracking-tight">${esc(settings.shortName === 'Live AI Classroom' ? 'MAHENDRA ONE' : (settings.shortName || 'MAHENDRA ONE'))}</h1>
-            <p class="text-slate-500 text-xs font-medium mt-1">${esc(settings.collegeName || 'Mahendra Engineering College')}</p>
-          </div>
-
-          <!-- Segmented Tab -->
-          <div class="ios-segmented p-1.5 flex max-w-xs mx-auto mt-4 gap-1">
-            <button id="loginTabBtn" type="button" class="ios-segmented-btn flex-1 py-2.5 bg-gradient-to-r from-[#2563EB] to-[#4F46E5] text-white text-xs font-semibold shadow-sm">
+          <!-- Clean Segmented Switcher -->
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-[10px] bg-[#F3F4F6] border border-[#E5E7EB]">
+            <button id="loginTabBtn" type="button" class="py-2 rounded-[8px] bg-white text-[#111827] text-xs font-semibold shadow-xs transition-all">
               Student Sign In
             </button>
-            <button id="registerTabBtn" type="button" class="ios-segmented-btn flex-1 py-2.5 text-slate-500 hover:text-[#1E1B4B] text-xs font-medium">
+            <button id="registerTabBtn" type="button" class="py-2 rounded-[8px] text-[#6B7280] hover:text-[#111827] text-xs font-medium transition-all">
               New Registration
             </button>
           </div>
-        </header>
 
-        <!-- Main Form Container -->
-        <main class="my-auto py-4">
           <!-- STUDENT LOGIN PANEL -->
-          <div id="loginPanel" class="ios-card ios-panel-enter p-6 sm:p-7 space-y-5">
-            <div class="border-b border-slate-100 pb-3.5 flex items-center justify-between">
-              <div>
-                <h2 class="text-lg font-bold text-[#1E1B4B] tracking-tight">Student Access</h2>
-                <p class="text-slate-500 text-xs mt-0.5">Sign in with your registered credentials</p>
-              </div>
-              <span class="w-10 h-10 rounded-2xl bg-indigo-50 text-[#4F46E5] flex items-center justify-center">
-                <span class="material-symbols-outlined text-[20px] ios-lock-icon">lock</span>
-              </span>
-            </div>
-
-            <div id="studentLoginError" role="alert" class="hidden p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+          <div id="loginPanel" class="space-y-4">
+            <div id="studentLoginError" role="alert" class="hidden p-3 rounded-[10px] bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
               <span class="material-symbols-outlined text-[16px] text-rose-600 shrink-0">error</span>
               <span id="studentLoginErrorText"></span>
             </div>
 
             <form id="studentLoginForm" novalidate class="space-y-4">
               <div>
-                <label for="loginIdentifier" class="block text-xs font-semibold text-slate-600 mb-1.5">Register No., Email, or Full Name</label>
-                <div class="relative flex items-center">
-                  <span class="material-symbols-outlined absolute left-3.5 text-slate-400 text-[18px] pointer-events-none">badge</span>
-                  <input id="loginIdentifier" type="text" autocomplete="username" placeholder="Enter register no., email, or name" class="ios-input w-full pl-10 pr-4 py-3 text-sm" />
-                </div>
+                <label for="loginIdentifier" class="block text-[12.5px] font-medium text-[#374151] mb-1.5">Register No., Email, or Full Name</label>
+                <input id="loginIdentifier" type="text" autocomplete="username" placeholder="Your Register No. or Email" class="aura-input" />
               </div>
 
               <div>
-                <div class="flex items-center justify-between mb-1.5">
-                  <label for="loginPassword" class="block text-xs font-semibold text-slate-600">Password</label>
-                  <button id="forgotPwdBtn" type="button" class="text-xs font-semibold text-[#4F46E5] hover:underline">Forgot?</button>
-                </div>
+                <label for="loginPassword" class="block text-[12.5px] font-medium text-[#374151] mb-1.5">Password</label>
                 <div class="relative flex items-center">
-                  <span class="material-symbols-outlined absolute left-3.5 text-slate-400 text-[18px] pointer-events-none">key</span>
-                  <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter password" class="ios-input w-full pl-10 pr-12 py-3 text-sm" />
-                  <button id="togglePwdBtn" type="button" aria-label="Show password" aria-pressed="false" class="absolute right-2 w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-[#1E1B4B] hover:bg-slate-100 transition-colors touch-manipulation">
-                    <span class="material-symbols-outlined text-[20px]">visibility</span>
+                  <input id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••••" class="aura-input pr-11" />
+                  <button id="togglePwdBtn" type="button" aria-label="Show password" aria-pressed="false" class="absolute right-2 w-8 h-8 rounded-lg flex items-center justify-center text-[#6B7280] hover:text-[#111827] transition-colors touch-manipulation">
+                    <span class="material-symbols-outlined text-[19px]">visibility</span>
                   </button>
                 </div>
               </div>
 
-              <button id="studentLoginSubmitBtn" type="submit" class="ios-btn w-full py-3.5 bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#7C3AED] text-white font-semibold text-sm shadow-md flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
-                <span id="studentLoginBtnIcon" class="material-symbols-outlined text-[18px]">login</span>
-                <span id="studentLoginBtnText">Sign In to Student Portal</span>
+              <div class="flex items-center justify-between text-[13px]">
+                <label class="inline-flex items-center gap-2 text-[#374151] cursor-pointer select-none">
+                  <input id="rememberMeChk" type="checkbox" checked class="w-4 h-4 rounded-[4px] border-[#D1D5DB] text-[#111827] focus:ring-[#111827]/20" />
+                  <span>Remember me</span>
+                </label>
+                <button id="forgotPwdBtn" type="button" class="font-medium text-[#111827] underline underline-offset-2 hover:text-[#2563EB]">Forgot password?</button>
+              </div>
+
+              <button id="studentLoginSubmitBtn" type="submit" class="aura-btn flex items-center justify-center gap-2">
+                <span id="studentLoginBtnIcon" class="hidden material-symbols-outlined text-[16px]">login</span>
+                <span id="studentLoginBtnText">Sign in</span>
               </button>
             </form>
 
-            <div class="pt-3.5 border-t border-slate-100 text-center">
-              <a href="#admin/login" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#2563EB] transition-colors">
-                <span class="material-symbols-outlined text-[15px] text-[#2563EB]">admin_panel_settings</span>
-                <span>Administrator Login →</span>
-              </a>
+            <div class="aura-divider">OR</div>
+
+            <div class="text-center space-y-2.5">
+              <p class="text-[13px] text-[#6B7280]">
+                Don't have an account? <button id="switchToRegLink" type="button" class="font-semibold text-[#111827] hover:underline">Sign up</button>
+              </p>
+              <div>
+                <a href="#admin/login" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#6B7280] hover:text-[#111827] transition-colors">
+                  <span class="material-symbols-outlined text-[15px]">admin_panel_settings</span>
+                  <span>Administrator / Staff Sign In →</span>
+                </a>
+              </div>
             </div>
           </div>
 
           <!-- STUDENT REGISTER PANEL -->
-          <div id="registerPanel" class="hidden ios-card ios-panel-enter p-6 sm:p-7 space-y-4">
-            <div class="border-b border-slate-100 pb-3.5 flex items-center justify-between">
-              <div>
-                <h2 class="text-lg font-bold text-[#1E1B4B] tracking-tight">Student Registration</h2>
-                <p class="text-slate-500 text-xs mt-0.5">Create your student account</p>
-              </div>
-              <span class="w-10 h-10 rounded-2xl bg-indigo-50 text-[#4F46E5] flex items-center justify-center">
-                <span class="material-symbols-outlined text-[20px]">how_to_reg</span>
-              </span>
-            </div>
-
-            <div id="studentRegError" role="alert" class="hidden p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+          <div id="registerPanel" class="hidden space-y-3.5">
+            <div id="studentRegError" role="alert" class="hidden p-3 rounded-[10px] bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
               <span class="material-symbols-outlined text-[16px] text-rose-600 shrink-0">error</span>
               <span id="studentRegErrorText"></span>
             </div>
 
-            <form id="studentRegisterForm" class="space-y-3.5">
+            <form id="studentRegisterForm" class="space-y-3">
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Full Name</label>
-                <input id="regName" type="text" required placeholder="Enter full name" class="ios-input w-full px-3.5 py-2.5 text-xs sm:text-sm" />
+                <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Full Name</label>
+                <input id="regName" type="text" required placeholder="Enter full name" class="aura-input" />
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Institutional Email</label>
-                <input id="regEmail" type="email" required placeholder="student@${esc(domain)}" class="ios-input w-full px-3.5 py-2.5 text-xs sm:text-sm" />
+                <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Institutional Email</label>
+                <input id="regEmail" type="email" required placeholder="student@${esc(domain)}" class="aura-input" />
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Phone Number</label>
-                <input id="regPhone" type="tel" autocomplete="tel" placeholder="e.g. +91 9876543210" pattern="[0-9+\-\s()]{7,15}" class="ios-input w-full px-3.5 py-2.5 text-xs sm:text-sm" />
+                <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Phone Number</label>
+                <input id="regPhone" type="tel" autocomplete="tel" placeholder="e.g. +91 9876543210" pattern="[0-9+\-\s()]{7,15}" class="aura-input" />
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1.5">Register Number</label>
-                  <input id="regNo" type="text" required placeholder="Enter register no." class="ios-input w-full px-3.5 py-2.5 text-xs sm:text-sm" />
+                  <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Register Number</label>
+                  <input id="regNo" type="text" required placeholder="Register no." class="aura-input" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1.5">Section</label>
-                  <input id="regSection" type="text" value="Sec A" placeholder="e.g. Sec A" class="ios-input w-full px-3.5 py-2.5 text-xs sm:text-sm" />
+                  <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Section</label>
+                  <input id="regSection" type="text" value="Sec A" placeholder="e.g. Sec A" class="aura-input" />
                 </div>
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1.5">Department</label>
+                  <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Department</label>
                   ${departments.length > 0 ? `
-                    <select id="regDept" required class="ios-input w-full px-3 py-2.5 text-xs sm:text-sm">
+                    <select id="regDept" required class="aura-input">
                       <option value="">Select department</option>
                       ${departments.map((d) => `<option value="${esc(d.shortName || d.name)}">${esc(d.shortName || d.name)}</option>`).join('')}
                     </select>
                   ` : `
-                    <input id="regDept" type="text" required placeholder="Enter department" class="ios-input w-full px-3.5 py-2.5 text-xs sm:text-sm" />
+                    <input id="regDept" type="text" required placeholder="Department" class="aura-input" />
                   `}
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1.5">Year</label>
-                  <select id="regYear" class="ios-input w-full px-3 py-2.5 text-xs sm:text-sm">
+                  <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Year</label>
+                  <select id="regYear" class="aura-input">
                     <option>Year 1</option>
                     <option>Year 2</option>
                     <option>Year 3</option>
@@ -224,8 +210,8 @@ export function renderAuthView(container) {
 
               ${programs.length > 0 ? `
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1.5">Academic Program</label>
-                  <select id="regProgram" class="ios-input w-full px-3 py-2.5 text-xs sm:text-sm">
+                  <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Academic Program</label>
+                  <select id="regProgram" class="aura-input">
                     <option value="">Select program</option>
                     ${programs.map((p) => `<option value="${esc(p.code ? `${p.code} — ${p.name}` : p.name)}">${esc(p.code ? `${p.code} — ${p.name}` : p.name)}</option>`).join('')}
                   </select>
@@ -233,31 +219,30 @@ export function renderAuthView(container) {
               ` : ''}
 
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Create Password</label>
+                <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Create Password</label>
                 <div class="relative flex items-center">
-                  <input id="regPassword" type="password" required minlength="6" placeholder="Minimum 6 characters" class="ios-input w-full pl-3.5 pr-11 py-2.5 text-xs sm:text-sm" />
-                  <button id="toggleRegPwdBtn" type="button" aria-label="Show password" class="absolute right-2 w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-[#1E1B4B] hover:bg-slate-100 transition-colors">
-                    <span class="material-symbols-outlined text-[18px]">visibility</span>
+                  <input id="regPassword" type="password" required minlength="6" placeholder="Minimum 6 characters" class="aura-input pr-11" />
+                  <button id="toggleRegPwdBtn" type="button" aria-label="Show password" class="absolute right-2 w-8 h-8 rounded-lg flex items-center justify-center text-[#6B7280] hover:text-[#111827] transition-colors">
+                    <span class="material-symbols-outlined text-[19px]">visibility</span>
                   </button>
                 </div>
               </div>
 
-              <button id="studentRegSubmitBtn" type="submit" class="ios-btn w-full py-3 bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#7C3AED] text-white font-semibold text-xs sm:text-sm shadow-md flex items-center justify-center gap-1.5 mt-2 disabled:opacity-60">
-                <span class="material-symbols-outlined text-[16px]">verified_user</span>
-                <span id="studentRegBtnText">Register &amp; Sign In</span>
+              <button id="studentRegSubmitBtn" type="submit" class="aura-btn flex items-center justify-center gap-2 mt-1">
+                <span id="studentRegBtnText">Register &amp; Sign in</span>
               </button>
             </form>
-          </div>
-        </main>
 
-        <footer class="text-center pt-2 pb-4 space-y-1">
-          <p class="font-code text-[11px] text-slate-400 flex items-center justify-center gap-1">
-            <span class="material-symbols-outlined text-[14px] text-[#4F46E5]">shield</span>
-            PBKDF2-SHA256 Secured University Authentication
-          </p>
-          <p class="text-[10px] text-slate-400">${esc(settings.collegeName || 'Mahendra Engineering College')} • MAHENDRA ONE</p>
-        </footer>
+            <p class="text-center text-[13px] text-[#6B7280] pt-1">
+              Already have an account? <button id="switchToLoginLink" type="button" class="font-semibold text-[#111827] hover:underline">Sign in</button>
+            </p>
+          </div>
+        </div>
       </div>
+
+      <footer class="text-center mt-5 space-y-1">
+        <p class="text-[11px] text-[#9CA3AF]">${esc(settings.collegeName || 'Mahendra Engineering College')} • MAHENDRA ONE</p>
+      </footer>
     </div>
   `;
 
@@ -265,10 +250,12 @@ export function renderAuthView(container) {
   const registerPanel = container.querySelector('#registerPanel');
   const loginTabBtn = container.querySelector('#loginTabBtn');
   const registerTabBtn = container.querySelector('#registerTabBtn');
+  const authHeadline = container.querySelector('#authHeadline');
+  const authSubhead = container.querySelector('#authSubhead');
 
   function showTab(tab) {
-    const activeCls = ['bg-gradient-to-r', 'from-[#2563EB]', 'to-[#4F46E5]', 'text-white', 'font-semibold', 'shadow-sm'];
-    const inactiveCls = ['text-slate-500', 'hover:text-[#1E1B4B]'];
+    const activeCls = ['bg-white', 'text-[#111827]', 'font-semibold', 'shadow-xs'];
+    const inactiveCls = ['text-[#6B7280]', 'font-medium', 'hover:text-[#111827]'];
     if (tab === 'login') {
       loginPanel.classList.remove('hidden');
       registerPanel.classList.add('hidden');
@@ -276,6 +263,8 @@ export function renderAuthView(container) {
       loginTabBtn.classList.remove(...inactiveCls);
       registerTabBtn.classList.remove(...activeCls);
       registerTabBtn.classList.add(...inactiveCls);
+      if (authHeadline) authHeadline.textContent = 'Welcome back';
+      if (authSubhead) authSubhead.textContent = 'Please enter your details to sign in';
     } else {
       loginPanel.classList.add('hidden');
       registerPanel.classList.remove('hidden');
@@ -283,11 +272,15 @@ export function renderAuthView(container) {
       registerTabBtn.classList.remove(...inactiveCls);
       loginTabBtn.classList.remove(...activeCls);
       loginTabBtn.classList.add(...inactiveCls);
+      if (authHeadline) authHeadline.textContent = 'Create account';
+      if (authSubhead) authSubhead.textContent = 'Enter your academic details to register';
     }
   }
 
   loginTabBtn.addEventListener('click', () => showTab('login'));
   registerTabBtn.addEventListener('click', () => showTab('register'));
+  container.querySelector('#switchToRegLink')?.addEventListener('click', () => showTab('register'));
+  container.querySelector('#switchToLoginLink')?.addEventListener('click', () => showTab('login'));
 
   bindPasswordToggle(container.querySelector('#togglePwdBtn'), container.querySelector('#loginPassword'));
   bindPasswordToggle(container.querySelector('#toggleRegPwdBtn'), container.querySelector('#regPassword'));
@@ -426,83 +419,67 @@ export function renderAdminLoginView(container) {
   }
 
   container.innerHTML = `
-    <div class="theme-admin min-h-screen">
-      <div class="student-shell-narrow flex flex-col justify-between p-5 min-h-screen">
-        <header class="pt-8 pb-2 text-center space-y-3">
-          <div class="flex justify-center mb-1">${renderSyncPill()}</div>
-          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#0F172A] text-white shadow-md mx-auto overflow-hidden">
-            <img src="${esc(getBrandLogoUrl(settings))}" class="w-full h-full object-cover" alt="MAHENDRA ONE Logo" />
+    <div class="aura-auth-shell">
+      <div class="aura-auth-card px-7 sm:px-8 pt-8 pb-7">
+        <div class="aura-card-top-glow"></div>
+        <div class="aura-card-top-grid"></div>
+
+        <div class="relative z-10 space-y-5">
+          <div class="text-center space-y-2">
+            <div class="flex justify-center mb-1">${renderSyncPill()}</div>
+            <div class="inline-flex items-center justify-center gap-2">
+              <img src="${esc(getBrandLogoUrl(settings))}" class="w-7 h-7 rounded-lg object-cover shadow-xs" alt="MAHENDRA ONE Logo" />
+              <span class="text-[15px] font-semibold text-[#111827] tracking-[-0.01em]">${esc(settings.shortName === 'Live AI Classroom' ? 'MAHENDRA ONE' : (settings.shortName || 'MAHENDRA ONE'))}</span>
+            </div>
+            <h1 id="adminHeadline" class="text-[28px] sm:text-[30px] font-bold text-[#111827] tracking-[-0.03em] leading-tight">Admin sign in</h1>
+            <p class="text-[13.5px] text-[#6B7280] font-normal">Restricted to authorized administrators &amp; faculty</p>
           </div>
-          <div>
-            <h1 class="font-headline text-2xl font-bold text-[#0F172A] tracking-tight">Administrator Console</h1>
-            <p class="text-slate-500 text-xs mt-1">${esc(settings.collegeName || 'Mahendra Engineering College')} • MAHENDRA ONE</p>
+
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-[10px] bg-[#F3F4F6] border border-[#E5E7EB]">
+            <button id="modeAdminBtn" type="button" class="py-2 rounded-[8px] bg-white text-[#111827] text-xs font-semibold shadow-xs transition-all">Administrator</button>
+            <button id="modeStaffBtn" type="button" class="py-2 rounded-[8px] text-[#6B7280] hover:text-[#111827] text-xs font-medium transition-all">Staff / Faculty</button>
           </div>
-        </header>
 
-        <main class="my-auto py-4">
-          <div class="admin-card card-3d p-6 space-y-4">
-            <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
-              <div>
-                <h2 class="font-headline text-lg font-bold text-[#0F172A]">Admin &amp; Staff Sign In</h2>
-                <p class="text-xs text-slate-500">Restricted to authorized administrators &amp; faculty</p>
-              </div>
-              <span class="w-9 h-9 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center">
-                <span class="material-symbols-outlined text-[20px]">verified_user</span>
-              </span>
-            </div>
-
-            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 text-xs font-semibold">
-              <button id="modeAdminBtn" type="button" class="py-1.5 rounded-lg bg-white text-[#0F172A] shadow-xs">Administrator</button>
-              <button id="modeStaffBtn" type="button" class="py-1.5 rounded-lg text-slate-500 hover:text-[#0F172A]">Staff / Faculty</button>
-            </div>
-
-            <div id="adminLoginError" role="alert" class="hidden p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-label flex items-center gap-2">
-              <span class="material-symbols-outlined text-[16px] text-rose-600 shrink-0">error</span>
-              <span id="adminLoginErrorText"></span>
-            </div>
-
-            <form id="adminLoginForm" novalidate class="space-y-4">
-              <div>
-                <label for="adminNameInput" class="block text-xs font-semibold text-slate-600 mb-1.5">Administrator Name</label>
-                <div class="relative flex items-center">
-                  <span class="material-symbols-outlined absolute left-3.5 text-slate-400 text-[18px] pointer-events-none">person</span>
-                  <input id="adminNameInput" type="text" autocomplete="username" placeholder="Enter administrator name" class="glass-input w-full pl-10 pr-4 py-2.5 text-sm placeholder-slate-400" />
-                </div>
-              </div>
-
-              <div>
-                <label for="adminPwdInput" class="block text-xs font-semibold text-slate-600 mb-1.5">Administrator Password</label>
-                <div class="relative flex items-center">
-                  <span class="material-symbols-outlined absolute left-3.5 text-slate-400 text-[18px] pointer-events-none">key</span>
-                  <input id="adminPwdInput" type="password" autocomplete="current-password" placeholder="Enter administrator password" class="glass-input w-full pl-10 pr-12 py-2.5 text-sm font-code placeholder-slate-400" />
-                  <button id="toggleAdminPwdBtn" type="button" aria-label="Show password" aria-pressed="false" class="btn-3d absolute right-1.5 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-[#0F172A] hover:bg-slate-100 touch-manipulation">
-                    <span class="material-symbols-outlined text-[20px]">visibility</span>
-                  </button>
-                </div>
-              </div>
-
-              <button id="adminLoginSubmitBtn" type="submit" class="btn-3d w-full py-3 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white font-label font-semibold text-sm shadow-md flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
-                <span id="adminLoginBtnIcon" class="material-symbols-outlined text-[18px]">shield_person</span>
-                <span id="adminLoginBtnText">Sign In as Administrator</span>
-              </button>
-            </form>
-
-            <div class="pt-3 border-t border-slate-100 text-center">
-              <a href="#auth" class="inline-flex items-center gap-1.5 text-xs font-label text-slate-500 hover:text-[#2563EB] transition-colors">
-                <span class="material-symbols-outlined text-[15px] text-[#2563EB]">arrow_back</span>
-                <span>Back to Student Portal Login</span>
-              </a>
-            </div>
+          <div id="adminLoginError" role="alert" class="hidden p-3 rounded-[10px] bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+            <span class="material-symbols-outlined text-[16px] text-rose-600 shrink-0">error</span>
+            <span id="adminLoginErrorText"></span>
           </div>
-        </main>
 
-        <footer class="text-center pt-2 pb-4 space-y-1">
-          <p class="font-code text-[11px] text-slate-400 flex items-center justify-center gap-1">
-            <span class="material-symbols-outlined text-[14px] text-[#2563EB]">shield</span>
-            Backend PBKDF2-SHA256 Verified Admin Access
-          </p>
-        </footer>
+          <form id="adminLoginForm" novalidate class="space-y-4">
+            <div>
+              <label for="adminNameInput" class="block text-[12.5px] font-medium text-[#374151] mb-1.5">Administrator Name</label>
+              <input id="adminNameInput" type="text" autocomplete="username" placeholder="Enter administrator name" class="aura-input" />
+            </div>
+
+            <div>
+              <label for="adminPwdInput" class="block text-[12.5px] font-medium text-[#374151] mb-1.5">Password</label>
+              <div class="relative flex items-center">
+                <input id="adminPwdInput" type="password" autocomplete="current-password" placeholder="••••••••••" class="aura-input pr-11" />
+                <button id="toggleAdminPwdBtn" type="button" aria-label="Show password" aria-pressed="false" class="absolute right-2 w-8 h-8 rounded-lg flex items-center justify-center text-[#6B7280] hover:text-[#111827] transition-colors touch-manipulation">
+                  <span class="material-symbols-outlined text-[19px]">visibility</span>
+                </button>
+              </div>
+            </div>
+
+            <button id="adminLoginSubmitBtn" type="submit" class="aura-btn flex items-center justify-center gap-2">
+              <span id="adminLoginBtnIcon" class="hidden material-symbols-outlined text-[16px]">shield_person</span>
+              <span id="adminLoginBtnText">Sign In as Administrator</span>
+            </button>
+          </form>
+
+          <div class="aura-divider">OR</div>
+
+          <div class="text-center">
+            <a href="#auth" class="text-[13px] font-medium text-[#6B7280] hover:text-[#111827] transition-colors">
+              Student account? <span class="font-semibold text-[#111827] underline underline-offset-2">Sign in</span>
+            </a>
+          </div>
+        </div>
       </div>
+
+      <footer class="text-center mt-5">
+        <p class="text-[11px] text-[#9CA3AF]">${esc(settings.collegeName || 'Mahendra Engineering College')} • MAHENDRA ONE</p>
+      </footer>
     </div>
   `;
 
@@ -521,14 +498,19 @@ export function renderAdminLoginView(container) {
 
   const setRoleMode = (r) => {
     loginRole = r;
+    const activeCls = 'py-2 rounded-[8px] bg-white text-[#111827] text-xs font-semibold shadow-xs transition-all';
+    const inactiveCls = 'py-2 rounded-[8px] text-[#6B7280] hover:text-[#111827] text-xs font-medium transition-all';
+    const hl = container.querySelector('#adminHeadline');
     if (r === 'staff') {
-      modeStaffBtn.className = 'py-1.5 rounded-lg bg-white text-[#0F172A] shadow-xs';
-      modeAdminBtn.className = 'py-1.5 rounded-lg text-slate-500 hover:text-[#0F172A]';
+      modeStaffBtn.className = activeCls;
+      modeAdminBtn.className = inactiveCls;
+      if (hl) hl.textContent = 'Staff sign in';
       nameInp.placeholder = 'Enter staff email or name';
       btnText.textContent = 'Sign In as Staff / Faculty';
     } else {
-      modeAdminBtn.className = 'py-1.5 rounded-lg bg-white text-[#0F172A] shadow-xs';
-      modeStaffBtn.className = 'py-1.5 rounded-lg text-slate-500 hover:text-[#0F172A]';
+      modeAdminBtn.className = activeCls;
+      modeStaffBtn.className = inactiveCls;
+      if (hl) hl.textContent = 'Admin sign in';
       nameInp.placeholder = 'Enter administrator name';
       btnText.textContent = 'Sign In as Administrator';
     }
