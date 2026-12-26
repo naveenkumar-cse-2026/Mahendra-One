@@ -1,5 +1,5 @@
 import { store } from './store.js';
-import { esc, showToast, renderSyncPill } from './ui.js';
+import { esc, showToast, renderSyncPill, getBrandLogoUrl } from './ui.js';
 
 function bindPasswordToggle(btn, input) {
   if (!btn || !input) return;
@@ -30,9 +30,7 @@ export function renderWelcomeView(container) {
           <div class="absolute inset-0 rounded-3xl bg-gradient-to-tr from-[#2563EB] to-[#7C3AED] blur-xl welcome-glow"></div>
           <div class="relative w-24 h-24 rounded-3xl bg-gradient-to-tr from-[#2563EB] via-[#4F46E5] to-[#7C3AED] p-[3px] shadow-2xl">
             <div class="w-full h-full rounded-[21px] bg-white flex items-center justify-center overflow-hidden">
-              ${settings.logoDataUrl
-                ? `<img src="${esc(settings.logoDataUrl)}" class="w-full h-full object-cover" alt="MAHENDRA ONE Logo" />`
-                : `<span class="material-symbols-outlined text-[46px] text-[#4F46E5]">school</span>`}
+              <img src="${esc(getBrandLogoUrl(settings))}" class="w-full h-full object-cover" alt="MAHENDRA ONE Logo" />
             </div>
           </div>
         </div>
@@ -81,9 +79,7 @@ export function renderAuthView(container) {
           <div class="flex justify-center mb-1">${renderSyncPill()}</div>
           <div class="ios-logo-enter inline-flex items-center justify-center w-16 h-16 rounded-[20px] bg-gradient-to-tr from-[#2563EB] via-[#4F46E5] to-[#7C3AED] p-[2.5px] shadow-[0_12px_28px_-8px_rgba(79,70,229,0.35)] mx-auto">
             <div class="w-full h-full rounded-[17.5px] bg-white flex items-center justify-center overflow-hidden">
-              ${settings.logoDataUrl
-                ? `<img src="${esc(settings.logoDataUrl)}" class="w-full h-full object-cover" alt="Crest" />`
-                : `<span class="material-symbols-outlined text-[32px] text-[#4F46E5]">school</span>`}
+              <img src="${esc(getBrandLogoUrl(settings))}" class="w-full h-full object-cover" alt="MAHENDRA ONE Logo" />
             </div>
           </div>
 
@@ -434,8 +430,8 @@ export function renderAdminLoginView(container) {
       <div class="student-shell-narrow flex flex-col justify-between p-5 min-h-screen">
         <header class="pt-8 pb-2 text-center space-y-3">
           <div class="flex justify-center mb-1">${renderSyncPill()}</div>
-          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#0F172A] text-white shadow-md mx-auto">
-            <span class="material-symbols-outlined text-[28px]">admin_panel_settings</span>
+          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#0F172A] text-white shadow-md mx-auto overflow-hidden">
+            <img src="${esc(getBrandLogoUrl(settings))}" class="w-full h-full object-cover" alt="MAHENDRA ONE Logo" />
           </div>
           <div>
             <h1 class="font-headline text-2xl font-bold text-[#0F172A] tracking-tight">Administrator Console</h1>

@@ -27,6 +27,8 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: payload.body,
+    icon: '/assets/icon-192.png',
+    badge: '/assets/favicon.png',
     tag: payload.tag || 'classroom-alert',
     renotify: true,
     vibrate: [200, 100, 200],

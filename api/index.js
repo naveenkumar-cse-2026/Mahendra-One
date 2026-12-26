@@ -453,7 +453,7 @@ function getInitialDb() {
       collegeCode: '2609',
       domain: 'mahendra.info',
       address: 'Tiruchengode - Salem Main Rd, Mahendhirapuri, Mallasamudram West, Tamil Nadu 637503',
-      logoDataUrl: '',
+      logoDataUrl: '/assets/mahendra-one-logo.jpg',
       adminProfile: {
         name: 'Naveen Kumar',
         designation: 'Administrator',
@@ -1487,13 +1487,21 @@ module.exports = async function handler(req, res) {
     if (reqPath === '/api/logo' && method === 'GET') {
       const dataUrl = db?.settings?.logoDataUrl || '';
       const m = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
-      if (!m) {
+      let buf = null;
+      let mime = 'image/jpeg';
+      if (m && !dataUrl.startsWith('data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBxISE')) {
+        buf = Buffer.from(m[2], 'base64');
+        mime = m[1] || 'image/jpeg';
+      } else {
+        const logoFile = path.join(__dirname, '..', 'public', 'assets', 'mahendra-one-logo.jpg');
+        if (fs.existsSync(logoFile)) buf = fs.readFileSync(logoFile);
+      }
+      if (!buf) {
         res.statusCode = 404;
         return res.end('Logo not configured');
       }
-      const buf = Buffer.from(m[2], 'base64');
       res.writeHead(200, {
-        'Content-Type': m[1] || 'image/jpeg',
+        'Content-Type': mime,
         'Content-Length': buf.length,
         'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
       });

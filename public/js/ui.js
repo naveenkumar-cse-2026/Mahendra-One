@@ -1,5 +1,13 @@
 import { store } from './store.js';
 
+export function getBrandLogoUrl(settings) {
+  const url = String(settings?.logoDataUrl || '').trim();
+  if (!url || url.startsWith('data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBxISE')) {
+    return '/assets/mahendra-one-logo.jpg';
+  }
+  return url;
+}
+
 export function esc(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -251,9 +259,7 @@ export function renderAdminSidebar(activeRoute) {
         <div class="flex items-center justify-between px-1.5 py-1">
           <a href="#admin/dashboard" class="flex items-center gap-3 group">
             <div class="w-10 h-10 rounded-xl bg-[#0F172A] flex items-center justify-center text-white shadow-sm overflow-hidden shrink-0">
-              ${s.settings.logoDataUrl
-                ? `<img src="${esc(s.settings.logoDataUrl)}" class="w-full h-full object-cover" alt="Logo" />`
-                : `<span class="material-symbols-outlined text-[22px]">school</span>`}
+              <img src="${esc(getBrandLogoUrl(s.settings))}" class="w-full h-full object-cover" alt="MAHENDRA ONE Logo" />
             </div>
             <div>
               <span class="font-headline text-base font-bold text-[#0F172A] tracking-tight block leading-tight">MAHENDRA ONE</span>

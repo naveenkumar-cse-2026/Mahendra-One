@@ -98,7 +98,7 @@ function Get-DefaultDb {
       collegeCode = ""
       domain = ""
       address = ""
-      logoDataUrl = ""
+      logoDataUrl = "/assets/mahendra-one-logo.jpg"
       adminProfile = @{
         name = "Naveen Kumar"
         designation = "Administrator"

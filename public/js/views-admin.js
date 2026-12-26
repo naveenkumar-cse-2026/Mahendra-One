@@ -12,6 +12,7 @@ import {
   downloadDataUrl,
   downloadFromUrl,
   openNotificationsDrawer,
+  getBrandLogoUrl,
 } from './ui.js';
 import {
   OFFICIAL_TIMETABLE_META,
@@ -3327,9 +3328,7 @@ export function renderAdminSettings(container) {
                 <span class="text-xs font-label text-[#64748B] block">Official Crest / Logo</span>
                 <div class="w-24 h-24 mx-auto rounded-2xl bg-gradient-to-tr from-neon-purple to-deep-violet p-[2px] shadow-[0_0_20px_rgba(74,144,226,0.2)]">
                   <div class="w-full h-full rounded-2xl bg-white flex items-center justify-center text-neon-purple overflow-hidden">
-                    ${settings.logoDataUrl
-      ? `<img src="${esc(settings.logoDataUrl)}" class="w-full h-full object-cover" alt="Logo" />`
-      : `<span class="material-symbols-outlined text-[44px]">school</span>`}
+                    <img src="${esc(getBrandLogoUrl(settings))}" class="w-full h-full object-cover" alt="MAHENDRA ONE Logo" />
                   </div>
                 </div>
                 <div class="flex items-center justify-center gap-2">

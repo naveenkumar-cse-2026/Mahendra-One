@@ -33,7 +33,7 @@ export function getInitialSeed() {
       collegeCode: '',
       domain: '',
       address: '',
-      logoDataUrl: '',
+      logoDataUrl: '/assets/mahendra-one-logo.jpg',
       adminProfile: {
         name: 'Administrator',
         designation: 'System Administrator',
