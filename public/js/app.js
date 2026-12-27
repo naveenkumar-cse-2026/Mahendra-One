@@ -101,11 +101,25 @@ function renderCurrentRoute() {
       window.location.hash = '#admin/login';
       return;
     }
+    store.setAdminPreviewMode(false);
   }
   if (route.startsWith('staff/') || route.startsWith('teacher/')) {
     if (!store.isStaffAuthenticated()) {
       showToast('Staff or Administrator authentication required.', 'warning');
       window.location.hash = '#admin/login';
+      return;
+    }
+  }
+  // Strict Student Route Protection — block unauthenticated users, allow read-only Admin Preview
+  if (route.startsWith('student/')) {
+    if (query.preview === '1' && store.isAdminAuthenticated()) {
+      store.setAdminPreviewMode(true);
+    }
+    const hasStudent = store.isStudentAuthenticated();
+    const hasAdminPreview = store.isAdminPreviewMode();
+    if (!hasStudent && !hasAdminPreview) {
+      showToast('Please sign in to access the Student Portal.', 'warning');
+      window.location.hash = '#auth';
       return;
     }
   }
@@ -124,6 +138,28 @@ function renderCurrentRoute() {
     appEl.classList.add('route-enter');
   }
   handler(appEl, query);
+  if (route.startsWith('student/') && store.isAdminPreviewMode()) {
+    const previewBanner = document.createElement('div');
+    previewBanner.id = 'adminPreviewBanner';
+    previewBanner.className = 'sticky top-0 z-[65] bg-gradient-to-r from-[#1E293B] via-[#0F172A] to-[#1E293B] text-white px-4 py-2 border-b border-amber-400/40 shadow-md';
+    previewBanner.innerHTML = `
+      <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 font-code text-[10px] font-bold uppercase tracking-wider">Admin Preview Mode</span>
+          <span class="text-slate-300">Read-only preview of the Student Portal. No student records will be modified.</span>
+        </div>
+        <button id="exitAdminPreviewBtn" type="button" class="px-3 py-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-[11px] flex items-center gap-1 transition-colors">
+          <span class="material-symbols-outlined text-[14px]">arrow_back</span>
+          <span>Return to Admin Dashboard</span>
+        </button>
+      </div>
+    `;
+    appEl.prepend(previewBanner);
+    previewBanner.querySelector('#exitAdminPreviewBtn')?.addEventListener('click', () => {
+      store.setAdminPreviewMode(false);
+      window.location.hash = '#admin/dashboard';
+    });
+  }
   init3DTilt(appEl);
   renderGlobalAlert();
 }

@@ -217,7 +217,7 @@ export async function renderAiHubView(container, mode = 'student') {
                   <span id="aiActiveToolIcon" class="material-symbols-outlined text-[18px]">auto_awesome</span>
                 </div>
                 <div class="min-w-0">
-                  <h1 id="aiActiveHeaderTitle" class="font-headline font-bold text-sm text-[#0F172A] truncate">AI Study Assistant</h1>
+                  <h1 id="aiActiveHeaderTitle" class="font-headline font-bold text-sm text-[#0F172A] truncate">${mode === 'admin' ? 'Admin AI Hub' : mode === 'teacher' ? 'Teacher AI Hub' : 'AI Study Assistant'}</h1>
                   <p id="aiActiveHeaderSub" class="text-[11px] text-slate-500 truncate">Persistent multi-turn Gemini workspace</p>
                 </div>
               </div>
@@ -302,7 +302,8 @@ export async function renderAiHubView(container, mode = 'student') {
     const titleEl = container.querySelector('#aiActiveHeaderTitle');
     const subEl = container.querySelector('#aiActiveHeaderSub');
     const iconEl = container.querySelector('#aiActiveToolIcon');
-    if (titleEl) titleEl.textContent = thread ? thread.title : tool.name;
+    const roleHeading = mode === 'admin' ? 'Admin AI Hub' : mode === 'teacher' ? 'Teacher AI Hub' : 'AI Study Assistant';
+    if (titleEl) titleEl.textContent = thread ? thread.title : (mode === 'student' ? tool.name : `${roleHeading} — ${tool.name}`);
     if (subEl) subEl.textContent = thread ? `${tool.name} · ${thread.messages?.length || 0} messages` : tool.desc;
     if (iconEl) iconEl.textContent = tool.icon || 'auto_awesome';
 

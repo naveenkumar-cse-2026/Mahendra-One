@@ -1,5 +1,78 @@
 import { store } from './store.js';
-import { esc, showToast, renderSyncPill, getBrandLogoUrl } from './ui.js';
+import { esc, showToast, openModal, closeModal, renderSyncPill, getBrandLogoUrl } from './ui.js';
+
+function openForgotPasswordModal(role = 'student') {
+  const isAdmin = role === 'admin';
+  openModal(`
+    <div class="rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden max-w-md w-full mx-auto">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[#2563EB] text-[20px]">lock_reset</span>
+          <h2 class="font-headline text-base font-bold text-[#0F172A]">${isAdmin ? 'Administrator Recovery' : 'Reset Student Password'}</h2>
+        </div>
+        <button id="closeForgotModalBtn" type="button" aria-label="Close modal" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200/60">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <form id="forgotPwdModalForm" novalidate class="p-5 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          ${isAdmin
+            ? 'Enter your administrator name or staff email to view institutional recovery instructions.'
+            : 'Enter your Register Number, Institutional Email, or Full Name. A recovery request will be logged for your Administrator.'}
+        </p>
+        <div>
+          <label for="forgotIdentifierInput" class="block text-xs font-medium text-slate-700 mb-1.5">${isAdmin ? 'Administrator Name or Email' : 'Register No., Email, or Full Name'}</label>
+          <input id="forgotIdentifierInput" type="text" required placeholder="${isAdmin ? 'e.g. Naveen Kumar' : 'e.g. 24CSE001 or student@college.edu'}" class="aura-input" />
+        </div>
+        <div id="forgotPwdResult" class="hidden p-3 rounded-xl text-xs leading-relaxed border"></div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="cancelForgotModalBtn" type="button" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50">Close</button>
+          <button id="submitForgotModalBtn" type="submit" class="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold">Request Recovery</button>
+        </div>
+      </form>
+    </div>
+  `, (host) => {
+    host.querySelector('#closeForgotModalBtn')?.addEventListener('click', closeModal);
+    host.querySelector('#cancelForgotModalBtn')?.addEventListener('click', closeModal);
+    const form = host.querySelector('#forgotPwdModalForm');
+    const inp = host.querySelector('#forgotIdentifierInput');
+    const resBox = host.querySelector('#forgotPwdResult');
+    const subBtn = host.querySelector('#submitForgotModalBtn');
+    let busy = false;
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      const val = (inp?.value || '').trim();
+      if (!val) {
+        inp?.setAttribute('aria-invalid', 'true');
+        resBox.className = 'p-3 rounded-xl text-xs leading-relaxed border bg-rose-50 border-rose-200 text-rose-700';
+        resBox.textContent = 'Please enter your Register Number, Email, or Name.';
+        resBox.classList.remove('hidden');
+        return;
+      }
+      inp?.removeAttribute('aria-invalid');
+      busy = true;
+      subBtn.disabled = true;
+      subBtn.textContent = 'Submitting...';
+      try {
+        const res = await store.requestPasswordReset(val, role);
+        if (res.ok) {
+          resBox.className = 'p-3 rounded-xl text-xs leading-relaxed border bg-emerald-50 border-emerald-200 text-emerald-800';
+          resBox.textContent = res.message || 'Recovery request processed.';
+        } else {
+          resBox.className = 'p-3 rounded-xl text-xs leading-relaxed border bg-rose-50 border-rose-200 text-rose-700';
+          resBox.textContent = res.error || 'Unable to process request.';
+        }
+        resBox.classList.remove('hidden');
+      } finally {
+        busy = false;
+        subBtn.disabled = false;
+        subBtn.textContent = 'Request Recovery';
+      }
+    });
+  });
+}
 
 function bindPasswordToggle(btn, input) {
   if (!btn || !input) return;
@@ -160,34 +233,34 @@ export function renderAuthView(container) {
 
             <form id="studentRegisterForm" class="space-y-3">
               <div>
-                <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Full Name</label>
+                <label for="regName" class="block text-[12.5px] font-medium text-[#374151] mb-1">Full Name</label>
                 <input id="regName" type="text" required placeholder="Enter full name" class="aura-input" />
               </div>
 
               <div>
-                <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Institutional Email</label>
+                <label for="regEmail" class="block text-[12.5px] font-medium text-[#374151] mb-1">Institutional Email</label>
                 <input id="regEmail" type="email" required placeholder="student@${esc(domain)}" class="aura-input" />
               </div>
 
               <div>
-                <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Phone Number</label>
+                <label for="regPhone" class="block text-[12.5px] font-medium text-[#374151] mb-1">Phone Number</label>
                 <input id="regPhone" type="tel" autocomplete="tel" placeholder="e.g. +91 9876543210" pattern="[0-9+\-\s()]{7,15}" class="aura-input" />
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Register Number</label>
+                  <label for="regNo" class="block text-[12.5px] font-medium text-[#374151] mb-1">Register Number</label>
                   <input id="regNo" type="text" required placeholder="Register no." class="aura-input" />
                 </div>
                 <div>
-                  <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Section</label>
+                  <label for="regSection" class="block text-[12.5px] font-medium text-[#374151] mb-1">Section</label>
                   <input id="regSection" type="text" value="Sec A" placeholder="e.g. Sec A" class="aura-input" />
                 </div>
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Department</label>
+                  <label for="regDept" class="block text-[12.5px] font-medium text-[#374151] mb-1">Department</label>
                   ${departments.length > 0 ? `
                     <select id="regDept" required class="aura-input">
                       <option value="">Select department</option>
@@ -198,7 +271,7 @@ export function renderAuthView(container) {
                   `}
                 </div>
                 <div>
-                  <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Year</label>
+                  <label for="regYear" class="block text-[12.5px] font-medium text-[#374151] mb-1">Year</label>
                   <select id="regYear" class="aura-input">
                     <option>Year 1</option>
                     <option>Year 2</option>
@@ -210,7 +283,7 @@ export function renderAuthView(container) {
 
               ${programs.length > 0 ? `
                 <div>
-                  <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Academic Program</label>
+                  <label for="regProgram" class="block text-[12.5px] font-medium text-[#374151] mb-1">Academic Program</label>
                   <select id="regProgram" class="aura-input">
                     <option value="">Select program</option>
                     ${programs.map((p) => `<option value="${esc(p.code ? `${p.code} — ${p.name}` : p.name)}">${esc(p.code ? `${p.code} — ${p.name}` : p.name)}</option>`).join('')}
@@ -219,7 +292,7 @@ export function renderAuthView(container) {
               ` : ''}
 
               <div>
-                <label class="block text-[12.5px] font-medium text-[#374151] mb-1">Create Password</label>
+                <label for="regPassword" class="block text-[12.5px] font-medium text-[#374151] mb-1">Create Password</label>
                 <div class="relative flex items-center">
                   <input id="regPassword" type="password" required minlength="6" placeholder="Minimum 6 characters" class="aura-input pr-11" />
                   <button id="toggleRegPwdBtn" type="button" aria-label="Show password" class="absolute right-2 w-8 h-8 rounded-lg flex items-center justify-center text-[#6B7280] hover:text-[#111827] transition-colors">
@@ -286,7 +359,7 @@ export function renderAuthView(container) {
   bindPasswordToggle(container.querySelector('#toggleRegPwdBtn'), container.querySelector('#regPassword'));
 
   container.querySelector('#forgotPwdBtn').addEventListener('click', () => {
-    showToast('Please contact your administrator to reset your student password.', 'purple');
+    openForgotPasswordModal('student');
   });
 
   // Student Login with full validation, loading state & duplicate-submit guard
@@ -297,11 +370,16 @@ export function renderAuthView(container) {
   const loginBtnIcon = container.querySelector('#studentLoginBtnIcon');
   const loginBtnText = container.querySelector('#studentLoginBtnText');
 
-  const showLoginErr = (msg) => {
+  const showLoginErr = (msg, invalidInput = null) => {
     loginErrText.textContent = msg;
     loginErrBox.classList.remove('hidden');
+    if (invalidInput) invalidInput.setAttribute('aria-invalid', 'true');
   };
-  const clearLoginErr = () => loginErrBox.classList.add('hidden');
+  const clearLoginErr = () => {
+    loginErrBox.classList.add('hidden');
+    container.querySelector('#loginIdentifier')?.removeAttribute('aria-invalid');
+    container.querySelector('#loginPassword')?.removeAttribute('aria-invalid');
+  };
 
   container.querySelector('#loginIdentifier').addEventListener('input', clearLoginErr);
   container.querySelector('#loginPassword').addEventListener('input', clearLoginErr);
@@ -315,11 +393,11 @@ export function renderAuthView(container) {
     const pwd = container.querySelector('#loginPassword').value;
 
     if (!ident) {
-      showLoginErr('Please enter your register number, email, or name');
+      showLoginErr('Please enter your register number, email, or name', container.querySelector('#loginIdentifier'));
       return;
     }
     if (!pwd) {
-      showLoginErr('Please enter your password');
+      showLoginErr('Please enter your password', container.querySelector('#loginPassword'));
       return;
     }
 
@@ -461,6 +539,10 @@ export function renderAdminLoginView(container) {
               </div>
             </div>
 
+            <div class="flex justify-end">
+              <button id="adminForgotPwdBtn" type="button" class="text-[12px] font-medium text-[#6B7280] underline underline-offset-2 hover:text-[#2563EB]">Forgot password?</button>
+            </div>
+
             <button id="adminLoginSubmitBtn" type="submit" class="aura-btn flex items-center justify-center gap-2">
               <span id="adminLoginBtnIcon" class="hidden material-symbols-outlined text-[16px]">shield_person</span>
               <span id="adminLoginBtnText">Sign In as Administrator</span>
@@ -484,6 +566,9 @@ export function renderAdminLoginView(container) {
   `;
 
   bindPasswordToggle(container.querySelector('#toggleAdminPwdBtn'), container.querySelector('#adminPwdInput'));
+  container.querySelector('#adminForgotPwdBtn')?.addEventListener('click', () => {
+    openForgotPasswordModal('admin');
+  });
 
   let inFlight = false;
   let loginRole = 'admin';

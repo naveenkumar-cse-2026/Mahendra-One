@@ -251,21 +251,63 @@ function Get-RequestSession($Headers) {
   return $sess
 }
 
-function Sanitize-DbForClient($DbObj) {
-  # Ensure NO password or _newPassword field ever leaves the backend
-  if ($null -ne $DbObj.students) {
-    foreach ($stu in @($DbObj.students)) {
+function Sanitize-DbForClient($DbObj, $Session) {
+  # Deep clone so in-memory $script:Db is never mutated
+  $clone = ($DbObj | ConvertTo-Json -Depth 20 -Compress) | ConvertFrom-Json
+  $role = if ($null -ne $Session) { [string]$Session.role } else { "" }
+  $uid = if ($null -ne $Session) { [string]$Session.userId } else { "" }
+
+  # Strip private/internal collections
+  foreach ($priv in @("pushSubscriptions", "aiChatThreads", "aiConversations", "aiUsageLogs", "aiQuizAttempts", "academicAuditLogs", "academicReports", "academicImportHistory", "notificationLogs", "inAppNotifications", "notificationReads", "sentDeadlineReminders", "personalReminders", "smsLogs")) {
+    if ($clone.PSObject.Properties[$priv]) {
+      $clone.PSObject.Properties.Remove($priv)
+    }
+  }
+
+  # Ensure NO password, _newPassword, or _phoneOtp ever leaves the backend
+  if ($null -ne $clone.students) {
+    $safeStudents = @()
+    foreach ($stu in @($clone.students)) {
       if ($null -eq $stu) { continue }
-      if ($stu.PSObject.Properties["password"]) {
-        $stu.PSObject.Properties.Remove("password")
-      }
-      if ($stu.PSObject.Properties["_newPassword"]) {
-        $stu.PSObject.Properties.Remove("_newPassword")
+      if ($stu.PSObject.Properties["password"]) { $stu.PSObject.Properties.Remove("password") }
+      if ($stu.PSObject.Properties["_newPassword"]) { $stu.PSObject.Properties.Remove("_newPassword") }
+      if ($stu.PSObject.Properties["_phoneOtp"]) { $stu.PSObject.Properties.Remove("_phoneOtp") }
+      if ($role -eq "student" -and [string]$stu.id -ne $uid) { continue }
+      $safeStudents += $stu
+    }
+    $clone.students = $safeStudents
+  }
+
+  if ($role -eq "student") {
+    if ($clone.PSObject.Properties["activityLog"]) {
+      $clone.PSObject.Properties.Remove("activityLog")
+    }
+  }
+
+  return $clone
+}
+
+$script:EnvCache = $null
+function Get-EnvValue([string]$Key) {
+  $procVal = [Environment]::GetEnvironmentVariable($Key)
+  if (-not [string]::IsNullOrWhiteSpace($procVal)) { return $procVal.Trim() }
+  if ($null -eq $script:EnvCache) {
+    $script:EnvCache = @{}
+    $envFile = Join-Path $RootDir ".env"
+    if (Test-Path $envFile) {
+      foreach ($line in (Get-Content $envFile -ErrorAction SilentlyContinue)) {
+        if ($line -match '^\s*([A-Za-z0-9_]+)\s*=\s*(.*)$') {
+          $val = $Matches[2].Trim().Trim('"').Trim("'")
+          $script:EnvCache[$Matches[1]] = $val
+        }
       }
     }
   }
-  return $DbObj
+  if ($script:EnvCache.ContainsKey($Key)) { return [string]$script:EnvCache[$Key] }
+  return ""
 }
+
+$script:Heartbeats = @{}
 
 function Repair-And-Migrate {
   $dbChanged = $false
@@ -447,6 +489,9 @@ function Write-HttpResponse {
   $headerStr = "HTTP/1.1 $StatusCode $StatusText`r`n" +
                "Content-Type: $ContentType`r`n" +
                "Content-Length: $($BodyBytes.Length)`r`n" +
+               "X-Content-Type-Options: nosniff`r`n" +
+               "X-Frame-Options: DENY`r`n" +
+               "Referrer-Policy: strict-origin-when-cross-origin`r`n" +
                "Access-Control-Allow-Origin: *`r`n" +
                "Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS`r`n" +
                "Access-Control-Allow-Headers: Content-Type, X-Auth-Token, Authorization`r`n" +
@@ -645,6 +690,119 @@ try {
       }
 
       #  ---------------- AUTHENTICATION ROUTES ---------------- 
+      if ($path -eq "/api/config" -and $method -eq "GET") {
+        $sbUrl = Get-EnvValue "SUPABASE_URL"
+        $sbAnon = Get-EnvValue "SUPABASE_KEY"
+        if ([string]::IsNullOrWhiteSpace($sbAnon)) { $sbAnon = Get-EnvValue "SUPABASE_PUBLISHABLE_KEY" }
+        $s = $script:Db.settings
+        Send-Json $stream @{
+          ok = $true
+          supabaseUrl = $sbUrl
+          supabaseAnonKey = $sbAnon
+          realtimeEnabled = (-not [string]::IsNullOrWhiteSpace($sbUrl) -and -not [string]::IsNullOrWhiteSpace($sbAnon))
+          vapidPublicKey = ""
+          pushEnabled = $false
+          collegeName = if ($s -and $s.collegeName) { [string]$s.collegeName } else { "MAHENDRA ENGINEERING COLLEGE" }
+          shortName = if ($s -and $s.shortName) { [string]$s.shortName } else { "MAHENDRA ONE" }
+          domain = if ($s -and $s.domain) { [string]$s.domain } else { "" }
+          departments = if ($s -and $s.departments) { @($s.departments) } else { @() }
+          programs = if ($s -and $s.programs) { @($s.programs) } else { @() }
+        }
+        continue
+      }
+
+      if ($path -eq "/api/supabase/status") {
+        if ($method -ne "GET") {
+          Send-Json $stream @{ ok = $false; error = "Method Not Allowed" } 405 "Method Not Allowed"
+          continue
+        }
+        $sess = Get-RequestSession $headers
+        if ($null -eq $sess) {
+          Send-Json $stream @{ ok = $false; error = "Authentication required" } 401 "Unauthorized"
+          continue
+        }
+        if ($sess.role -ne "admin") {
+          Send-Json $stream @{ ok = $false; error = "Administrator authentication required" } 403 "Forbidden"
+          continue
+        }
+        $sbUrl = Get-EnvValue "SUPABASE_URL"
+        $sbAnon = Get-EnvValue "SUPABASE_KEY"
+        if ([string]::IsNullOrWhiteSpace($sbAnon)) { $sbAnon = Get-EnvValue "SUPABASE_PUBLISHABLE_KEY" }
+        $sbSvc = Get-EnvValue "SUPABASE_SERVICE_KEY"
+        if ([string]::IsNullOrWhiteSpace($sbSvc)) { $sbSvc = Get-EnvValue "SUPABASE_SECRET_KEY" }
+        $connected = $false
+        $sbError = $null
+        $storageMode = "local-files"
+        $activeKey = if (-not [string]::IsNullOrWhiteSpace($sbSvc)) { $sbSvc } elseif (-not [string]::IsNullOrWhiteSpace($sbAnon)) { $sbAnon } else { "" }
+        if (-not [string]::IsNullOrWhiteSpace($sbUrl) -and -not [string]::IsNullOrWhiteSpace($activeKey)) {
+          try {
+            $pingUrl = $sbUrl.TrimEnd("/") + "/rest/v1/app_state?select=id,revision&id=eq.singleton"
+            $null = Invoke-RestMethod -Uri $pingUrl -Method Get -Headers @{ apikey = $activeKey; Authorization = "Bearer $activeKey" } -TimeoutSec 4
+            $connected = $true
+            $storageMode = "supabase-postgresql"
+          } catch {
+            $sbError = $_.Exception.Message
+          }
+        }
+        Send-Json $stream @{
+          ok = $true
+          supabase = @{
+            connected = $connected
+            error = $sbError
+            url = if (-not [string]::IsNullOrWhiteSpace($sbUrl)) { $sbUrl } else { $null }
+            serviceKeyConfigured = (-not [string]::IsNullOrWhiteSpace($sbSvc))
+            anonKeyConfigured = (-not [string]::IsNullOrWhiteSpace($sbAnon))
+            activeKeyType = if (-not [string]::IsNullOrWhiteSpace($sbSvc)) { "service_role" } elseif (-not [string]::IsNullOrWhiteSpace($sbAnon)) { "anon" } else { "none" }
+          }
+          storageMode = $storageMode
+          dbRevision = $script:Db.revision
+        }
+        continue
+      }
+
+      if ($path -eq "/api/auth/forgot-password" -and $method -eq "POST") {
+        $body = Parse-JsonBody $req.Body
+        $ident = if ($null -ne $body -and $body.PSObject.Properties["identifier"]) { ([string]$body.identifier).Trim() } else { "" }
+        $reqRole = if ($null -ne $body -and $body.PSObject.Properties["role"]) { ([string]$body.role).Trim().ToLowerInvariant() } else { "student" }
+        if ([string]::IsNullOrWhiteSpace($ident)) {
+          Send-Json $stream @{ ok = $false; error = "Please enter your Register Number, Email, or Name." } 400 "Bad Request"
+          continue
+        }
+        if ($reqRole -eq "admin") {
+          Send-Json $stream @{
+            ok = $true
+            emailConfigured = $false
+            message = "Administrator password recovery requires server access. Run a password reset via College Settings while signed in, or reset data/auth.json on the host machine."
+          }
+          continue
+        }
+        $identLower = $ident.ToLowerInvariant()
+        $matched = $null
+        foreach ($stu in @($script:Db.students)) {
+          if ($null -eq $stu) { continue }
+          if (([string]$stu.regNo).Trim().ToLowerInvariant() -eq $identLower -or ([string]$stu.email).Trim().ToLowerInvariant() -eq $identLower -or ([string]$stu.name).Trim().ToLowerInvariant() -eq $identLower) {
+            $matched = $stu
+            break
+          }
+        }
+        if ($null -ne $matched) {
+          $entry = @{
+            id = "act-pwd-" + ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
+            text = "Password reset requested for student $($matched.name) ($($matched.regNo))"
+            time = (Get-Date).ToString("hh:mm tt")
+          }
+          $script:Db.activityLog = @($entry) + @($script:Db.activityLog | Select-Object -First 49)
+          Bump-And-SaveDb
+        }
+        Send-Json $stream @{
+          ok = $true
+          emailConfigured = $false
+          requestLogged = ($null -ne $matched)
+          message = "If an account matches '$ident', a password reset request has been logged for your Administrator. Please contact your Department/Admin office to issue a temporary password."
+        }
+        continue
+      }
+
       if ($path -eq "/api/auth/me" -and $method -eq "GET") {
         $sess = Get-RequestSession $headers
         if ($null -eq $sess) {
@@ -896,8 +1054,249 @@ try {
 
       #  ---------------- DATA & PROTECTED ROUTES ---------------- 
       if ($path -eq "/api/state" -and $method -eq "GET") {
-        $safe = Sanitize-DbForClient $script:Db
+        $sess = Get-RequestSession $headers
+        if ($null -eq $sess) {
+          Send-Json $stream @{ ok = $false; error = "Authentication required" } 401 "Unauthorized"
+          continue
+        }
+        $safe = Sanitize-DbForClient $script:Db $sess
         Send-Json $stream $safe
+        continue
+      }
+
+      if ($path -eq "/api/heartbeat" -and $method -eq "POST") {
+        $sess = Get-RequestSession $headers
+        if ($null -eq $sess) {
+          Send-Json $stream @{ ok = $false; error = "Authentication required" } 401 "Unauthorized"
+          continue
+        }
+        if ($sess.role -ne "student") {
+          Send-Json $stream @{ ok = $false; error = "Heartbeat is for students only" } 400 "Bad Request"
+          continue
+        }
+        $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+        foreach ($k in @($script:Heartbeats.Keys)) {
+          if (($nowMs - $script:Heartbeats[$k].lastSeenMs) -gt 90000) {
+            $script:Heartbeats.Remove($k)
+          }
+        }
+        $script:Heartbeats[[string]$sess.userId] = @{ name = [string]$sess.name; lastSeenMs = $nowMs; lastSeen = (Get-Date).ToUniversalTime().ToString("o") }
+        Send-Json $stream @{ ok = $true; studentId = $sess.userId; lastSeen = $script:Heartbeats[[string]$sess.userId].lastSeen }
+        continue
+      }
+
+      if ($path -eq "/api/online-students" -and $method -eq "GET") {
+        $sess = Get-RequestSession $headers
+        if ($null -eq $sess) {
+          Send-Json $stream @{ ok = $false; error = "Authentication required" } 401 "Unauthorized"
+          continue
+        }
+        $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+        $online = @()
+        foreach ($k in @($script:Heartbeats.Keys)) {
+          $hb = $script:Heartbeats[$k]
+          if (($nowMs - $hb.lastSeenMs) -le 90000) {
+            $online += @{ studentId = $k; name = $hb.name; lastSeen = $hb.lastSeen }
+          } else {
+            $script:Heartbeats.Remove($k)
+          }
+        }
+        Send-Json $stream @{ ok = $true; online = $online; count = $online.Count; serverTime = (Get-Date).ToUniversalTime().ToString("o") }
+        continue
+      }
+
+      if ($path -eq "/api/ai/status" -and $method -eq "GET") {
+        $sess = Get-RequestSession $headers
+        if ($null -eq $sess) {
+          Send-Json $stream @{ ok = $false; error = "Authentication required" } 401 "Unauthorized"
+          continue
+        }
+        $gemKey = Get-EnvValue "GEMINI_API_KEY"
+        $gemConfigured = -not [string]::IsNullOrWhiteSpace($gemKey)
+        $roleTools = @(
+          @{ id = "study-assistant"; name = "AI Study Assistant"; desc = "Ask any academic question"; icon = "school"; category = "student"; roles = @("student", "teacher", "admin") },
+          @{ id = "doubt-solver"; name = "Step-by-Step Doubt Solver"; desc = "Solve math, coding & engineering doubts"; icon = "psychology"; category = "student"; roles = @("student", "teacher", "admin") },
+          @{ id = "exam-prep"; name = "Exam Prep & Quiz Generator"; desc = "Practice MCQs & 2-mark/16-mark questions"; icon = "quiz"; category = "student"; roles = @("student", "teacher", "admin") },
+          @{ id = "lesson-planner"; name = "Lesson & Lecture Planner"; desc = "Generate structured unit plans"; icon = "menu_book"; category = "teacher"; roles = @("teacher", "admin") },
+          @{ id = "campus-insights"; name = "Campus Analytics Insights"; desc = "Analyze attendance & exam trends"; icon = "analytics"; category = "admin"; roles = @("admin") }
+        ) | Where-Object { $_.roles -contains $sess.role }
+        $myThreads = @($script:Db.aiChatThreads | Where-Object { $_ -and [string]$_.userId -eq [string]$sess.userId } | Select-Object -First 30)
+        $myConvs = @($script:Db.aiConversations | Where-Object { $_ -and [string]$_.userId -eq [string]$sess.userId } | Select-Object -First 25)
+        Send-Json $stream @{
+          ok = $true
+          geminiConfigured = $gemConfigured
+          geminiHealthy = $gemConfigured
+          geminiModel = "gemini-2.5-flash"
+          geminiStatusReason = if ($gemConfigured) { "Ready" } else { "GEMINI_API_KEY not configured in environment" }
+          role = $sess.role
+          usedToday = 0
+          dailyLimit = if ($sess.role -eq "admin") { 200 } else { 40 }
+          tools = @($roleTools)
+          conversations = $myConvs
+          threads = $myThreads
+          quizAttempts = @()
+        }
+        continue
+      }
+
+      if ($path -eq "/api/academic/overview" -and $method -eq "GET") {
+        $sess = Get-RequestSession $headers
+        if ($null -eq $sess) {
+          Send-Json $stream @{ ok = $false; error = "Authentication required" } 401 "Unauthorized"
+          continue
+        }
+        if ($sess.role -ne "admin" -and $sess.role -ne "teacher") {
+          Send-Json $stream @{ ok = $false; error = "Administrator or Staff authentication required." } 403 "Forbidden"
+          continue
+        }
+        $studentsList = @($script:Db.students | Where-Object { $_ -ne $null })
+        $assignmentsList = @($script:Db.assignments | Where-Object { $_ -ne $null })
+        $attRecords = @($script:Db.attendanceRecords | Where-Object { $_ -ne $null })
+        $marksList = @($script:Db.examMarks | Where-Object { $_ -ne $null })
+        $completedAsg = @($assignmentsList | Where-Object { $_.status -eq "Completed" -or $_.status -eq "Submitted" }).Count
+        $totalAsg = $assignmentsList.Count
+        $asgRate = if ($totalAsg -gt 0) { [Math]::Round(($completedAsg / $totalAsg) * 100) } else { 0 }
+
+        $stuSummaries = @()
+        $attSum = 0
+        $perfSum = 0
+        $perfCount = 0
+        $supportCount = 0
+        $buckets = @{ "90-100%" = 0; "75-89%" = 0; "60-74%" = 0; "Below 60%" = 0; "No Marks" = 0 }
+
+        foreach ($stu in $studentsList) {
+          $stuAtt = @($attRecords | Where-Object { [string]$_.studentId -eq [string]$stu.id })
+          $attPct = if ($stuAtt.Count -gt 0) {
+            $pres = @($stuAtt | Where-Object { $_.status -eq "PRESENT" }).Count
+            [Math]::Round(($pres / $stuAtt.Count) * 100)
+          } elseif ($stu.PSObject.Properties["attendance"] -and $null -ne $stu.attendance) {
+            [int]$stu.attendance
+          } else { 0 }
+          $attSum += $attPct
+
+          $stuMarks = @($marksList | Where-Object { [string]$_.studentId -eq [string]$stu.id })
+          $perfPct = $null
+          if ($stuMarks.Count -gt 0) {
+            $obt = ($stuMarks | Measure-Object -Property marksObtained -Sum).Sum
+            $max = ($stuMarks | Measure-Object -Property maxMarks -Sum).Sum
+            if ($max -gt 0) { $perfPct = [Math]::Round(($obt / $max) * 100) }
+          }
+          if ($null -ne $perfPct) {
+            $perfSum += $perfPct
+            $perfCount++
+            if ($perfPct -ge 90) { $buckets["90-100%"]++ }
+            elseif ($perfPct -ge 75) { $buckets["75-89%"]++ }
+            elseif ($perfPct -ge 60) { $buckets["60-74%"]++ }
+            else { $buckets["Below 60%"]++ }
+          } else {
+            $buckets["No Marks"]++
+          }
+          if ($attPct -lt 75 -or ($null -ne $perfPct -and $perfPct -lt 60)) { $supportCount++ }
+          $stuSummaries += @{
+            id = $stu.id
+            name = $stu.name
+            regNo = $stu.regNo
+            department = $stu.department
+            section = if ($stu.PSObject.Properties["section"]) { $stu.section } else { "" }
+            attendancePercentage = $attPct
+            overallPerformance = $perfPct
+            internalAvg = $perfPct
+          }
+        }
+
+        $totalStu = $studentsList.Count
+        $avgAtt = if ($totalStu -gt 0) { [Math]::Round($attSum / $totalStu) } else { 0 }
+        $avgPerf = if ($perfCount -gt 0) { [Math]::Round($perfSum / $perfCount) } else { 0 }
+
+        $deptStats = @{}
+        foreach ($item in $stuSummaries) {
+          $dName = if ([string]::IsNullOrWhiteSpace([string]$item.department)) { "General" } else { [string]$item.department }
+          if (-not $deptStats.ContainsKey($dName)) {
+            $deptStats[$dName] = @{ sum = 0; count = 0 }
+          }
+          $deptStats[$dName].sum += [int]$item.attendancePercentage
+          $deptStats[$dName].count += 1
+        }
+        $classComp = @()
+        foreach ($dKey in $deptStats.Keys) {
+          $ds = $deptStats[$dKey]
+          $dAvg = if ($ds.count -gt 0) { [Math]::Round($ds.sum / $ds.count) } else { 0 }
+          $classComp += @{ className = $dKey; avgAttendance = $dAvg }
+        }
+
+        Send-Json $stream @{
+          ok = $true
+          role = $sess.role
+          minAttendanceWarning = 75
+          kpis = @{
+            totalStudents = $totalStu
+            avgAttendance = $avgAtt
+            overallPerformance = $avgPerf
+            avgInternalMarks = $avgPerf
+            assignmentCompletionRate = $asgRate
+            studentsRequiringSupport = $supportCount
+          }
+          charts = @{
+            subjectAverages = @()
+            classComparison = $classComp
+            performanceBuckets = $buckets
+            examTrends = @()
+            assignmentStats = @{ completed = $completedAsg; total = $totalAsg; pending = ($totalAsg - $completedAsg) }
+          }
+          students = $stuSummaries
+          auditLogs = @()
+          classReports = @()
+          importHistory = @()
+        }
+        continue
+      }
+
+      if ($path -eq "/api/academic/me" -and $method -eq "GET") {
+        $sess = Get-RequestSession $headers
+        if ($null -eq $sess) {
+          Send-Json $stream @{ ok = $false; error = "Authentication required" } 401 "Unauthorized"
+          continue
+        }
+        if ($sess.role -ne "student") {
+          Send-Json $stream @{ ok = $false; error = "Student authentication required." } 403 "Forbidden"
+          continue
+        }
+        $stu = $script:Db.students | Where-Object { $_ -and [string]$_.id -eq [string]$sess.userId } | Select-Object -First 1
+        if ($null -eq $stu) {
+          Send-Json $stream @{ ok = $false; error = "Authenticated student record not found." } 404 "Not Found"
+          continue
+        }
+        $attRecords = @($script:Db.attendanceRecords | Where-Object { $_ -and [string]$_.studentId -eq [string]$stu.id })
+        $presDays = @($attRecords | Where-Object { $_.status -eq "PRESENT" }).Count
+        $absDays = @($attRecords | Where-Object { $_.status -eq "ABSENT" }).Count
+        $workDays = $attRecords.Count
+        $attPct = if ($workDays -gt 0) { [Math]::Round(($presDays / $workDays) * 100) } elseif ($stu.PSObject.Properties["attendance"] -and $null -ne $stu.attendance) { [int]$stu.attendance } else { 0 }
+        $asgList = @($script:Db.assignments | Where-Object { $_ -ne $null })
+        $asgDone = @($asgList | Where-Object { $_.status -eq "Completed" -or $_.status -eq "Submitted" }).Count
+        $todayStr = (Get-Date).ToString("yyyy-MM-dd")
+        $todayRec = $attRecords | Where-Object { $_.date -eq $todayStr } | Select-Object -First 1
+        Send-Json $stream @{
+          ok = $true
+          profile = @{
+            student = @{ id = $stu.id; name = $stu.name; regNo = $stu.regNo; department = $stu.department; section = if ($stu.PSObject.Properties["section"]) { $stu.section } else { "" } }
+            attendancePercentage = $attPct
+            presentDays = $presDays
+            absentDays = $absDays
+            workingDays = $workDays
+            lowAttendanceWarning = ($workDays -gt 0 -and $attPct -lt 75)
+            minAttendanceWarning = 75
+            overallPerformance = $null
+            totalMarksObtained = 0
+            totalMaxMarks = 0
+            assignmentStats = @{ completed = $asgDone; total = $asgList.Count }
+            categoryBreakdown = @{}
+            todayAttendance = @{ date = $todayStr; status = if ($null -ne $todayRec) { $todayRec.status } else { "NOT_YET_MARKED" } }
+            subjectMarks = @()
+            examComparison = @()
+            attendanceHistory = $attRecords
+            marksHistory = @()
+          }
+        }
         continue
       }
 

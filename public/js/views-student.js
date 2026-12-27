@@ -110,6 +110,16 @@ export function parseSlotMinutes(slotStr) {
 function getStudentOrPrompt(container) {
   const student = store.getCurrentStudent();
   if (student) return student;
+  if (store.isAdminPreviewMode()) {
+    return {
+      id: 'admin-preview',
+      name: 'Admin Preview',
+      regNo: 'PREVIEW-MODE',
+      department: 'All Departments',
+      initials: 'AP',
+      isPreview: true,
+    };
+  }
   const { settings } = store.state;
   container.innerHTML = `
     <div class="student-shell student-shell-frame min-h-screen flex flex-col items-center justify-center p-6 text-center space-y-5">
@@ -923,6 +933,8 @@ let vaultFilter = 'ALL';
 let vaultSearch = '';
 
 export function renderStudyVault(container) {
+  const student = getStudentOrPrompt(container);
+  if (!student) return;
   const { materials } = store.state;
   const courses = [...new Set(materials.map((m) => m.course).filter(Boolean))];
   if (vaultFilter !== 'ALL' && !courses.includes(vaultFilter)) vaultFilter = 'ALL';
@@ -1099,6 +1111,8 @@ export function renderStudyVault(container) {
    SCREEN 6: ASSIGNMENTS & NOTICES
    ========================================================================= */
 export function renderAssignmentsNotices(container, queryParams = {}) {
+  const student = getStudentOrPrompt(container);
+  if (!student) return;
   const { assignments, notices } = store.state;
   const activeTab = queryParams.tab === 'notices' ? 'notices' : 'assignments';
   const pending = assignments.filter((a) => a.status === 'Pending');

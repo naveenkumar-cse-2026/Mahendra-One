@@ -1228,6 +1228,23 @@ export async function renderStudentPersonalAnalytics(container) {
   `;
 
   const mainEl = container.querySelector('#stuAcadMain');
+  if (store.isAdminPreviewMode()) {
+    mainEl.innerHTML = `
+      <div class="student-card p-6 space-y-3 text-center">
+        <span class="material-symbols-outlined text-amber-500 text-[32px]">visibility</span>
+        <h2 class="font-headline text-base font-bold text-[#1E1B4B]">Admin Preview Mode (Read-Only)</h2>
+        <p class="text-xs text-slate-600 max-w-md mx-auto">Personal Student Analytics is scoped to an individual student session. Use <strong>Academic Analytics</strong> in the Admin Console to inspect class and student performance.</p>
+        <div>
+          <a href="#admin/analytics" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2563EB] text-white text-xs font-semibold">Open Admin Academic Analytics</a>
+        </div>
+      </div>
+    `;
+    return;
+  }
+  if (!token) {
+    window.location.hash = '#auth';
+    return;
+  }
   try {
     const d = await store.getAcademicMe();
     if (!d || !d.ok) {

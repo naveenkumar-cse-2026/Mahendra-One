@@ -332,7 +332,7 @@ export function renderAdminSidebar(activeRoute) {
               <span class="font-code text-[11px] text-slate-500 block truncate">${esc(adminProfile.designation || 'System Administrator')}</span>
             </div>
           </a>
-          <a href="#student/home" title="Switch to Student App View" class="btn-3d text-slate-500 hover:text-[#2563EB] p-1.5 rounded-lg hover:bg-white border border-transparent hover:border-slate-200 transition-colors shrink-0">
+          <a href="#student/home?preview=1" title="Switch to Student App View (Read-Only Preview)" class="btn-3d text-slate-500 hover:text-[#2563EB] p-1.5 rounded-lg hover:bg-white border border-transparent hover:border-slate-200 transition-colors shrink-0">
             <span class="material-symbols-outlined text-[18px]">smartphone</span>
           </a>
         </div>

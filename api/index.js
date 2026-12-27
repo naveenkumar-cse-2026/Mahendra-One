@@ -828,6 +828,9 @@ function addActivityLog(db, text) {
 // Helper to send standard JSON response
 function sendJson(res, statusCode, data) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Auth-Token, Authorization');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
@@ -1477,8 +1480,45 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 200, { ok: true });
     }
 
-    // 10. Data: State GET (role-scoped + optional ?omitLogo=1 for cached logo)
+    // 9c. Forgot Password / Recovery Request
+    if (reqPath === '/api/auth/forgot-password' && method === 'POST') {
+      const ident = String(body.identifier || '').trim();
+      const reqRole = String(body.role || 'student').trim().toLowerCase();
+      if (!ident) {
+        return sendJson(res, 400, { ok: false, error: 'Please enter your Register Number, Email, or Name.' });
+      }
+      if (reqRole === 'admin') {
+        return sendJson(res, 200, {
+          ok: true,
+          emailConfigured: false,
+          message: 'Administrator password recovery requires host/environment access. Use College Settings → Change Admin Password while signed in, or reset via the backend auth store.',
+        });
+      }
+      const identLower = ident.toLowerCase();
+      const matched = (db.students || []).find((s) =>
+        s && (
+          String(s.regNo || '').trim().toLowerCase() === identLower ||
+          String(s.email || '').trim().toLowerCase() === identLower ||
+          String(s.name || '').trim().toLowerCase() === identLower
+        )
+      );
+      if (matched) {
+        addActivityLog(db, `Password reset requested for student ${matched.name} (${matched.regNo})`);
+        await saveDb(db);
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        emailConfigured: false,
+        requestLogged: Boolean(matched),
+        message: `If an account matches '${ident}', a password reset request has been logged for your Administrator. Please contact your Department/Admin office to issue a temporary password.`,
+      });
+    }
+
+    // 10. Data: State GET (authenticated & role-scoped + optional ?omitLogo=1 for cached logo)
     if (reqPath === '/api/state' && method === 'GET') {
+      if (!session) {
+        return sendJson(res, 401, { ok: false, error: 'Authentication required' });
+      }
       const omitLogo = new URL(req.url || '', 'http://localhost').searchParams.get('omitLogo') === '1';
       return sendJson(res, 200, sanitizeDbForClient(db, session, { omitLogo }));
     }
@@ -1614,10 +1654,13 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 200, { ok: true, studentId, lastSeen: new Date(now).toISOString() });
     }
 
-    // 12b. Online Students — GET /api/online-students (returns who is online in last 90s)
+    // 12b. Online Students — GET /api/online-students (authenticated only, returns who is online in last 90s)
     if (reqPath === '/api/online-students') {
       if (method !== 'GET') {
         return sendJson(res, 405, { ok: false, error: 'Method Not Allowed' });
+      }
+      if (!session) {
+        return sendJson(res, 401, { ok: false, error: 'Authentication required' });
       }
       const now = Date.now();
       const online = [];

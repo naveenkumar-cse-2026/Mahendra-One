@@ -617,7 +617,7 @@ export function renderAdminDashboard(container) {
               <div class="flex items-start justify-between">
                 <div>
                   <span class="text-slate-500 font-medium text-xs">Materials &amp; Notices</span>
-                  <div class="font-code text-3xl text-[#0F172A] font-bold mt-1.5 tracking-tight">${(materials.length + notices.length).toLocaleString()}</div>
+                  <div class="font-code text-3xl text-[#0F172A] font-bold mt-1.5 tracking-tight">${(materials.length + (store.state.assignments || []).length + notices.length).toLocaleString()}</div>
                 </div>
                 <div class="w-11 h-11 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center">
                   <span class="material-symbols-outlined text-[22px]">campaign</span>
@@ -625,7 +625,7 @@ export function renderAdminDashboard(container) {
               </div>
               <div class="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2 text-xs font-code">
                 <span class="text-[#2563EB] font-semibold">${materials.length} Materials</span>
-                <span class="text-slate-400">• ${notices.length} Notices</span>
+                <span class="text-slate-400">• ${(store.state.assignments || []).length} Tasks • ${notices.length} Notices</span>
               </div>
             </a>
 
@@ -633,7 +633,7 @@ export function renderAdminDashboard(container) {
               <div class="flex items-start justify-between">
                 <div>
                   <span class="text-slate-500 font-medium text-xs">Timetable &amp; Events</span>
-                  <div class="font-code text-3xl text-[#0F172A] font-bold mt-1.5 tracking-tight">${(timetable.length + events.length).toLocaleString()}</div>
+                  <div class="font-code text-3xl text-[#0F172A] font-bold mt-1.5 tracking-tight">${(timetable.length + events.length + (timetableImage ? 1 : 0)).toLocaleString()}</div>
                 </div>
                 <div class="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center">
                   <span class="material-symbols-outlined text-[22px]">event_upcoming</span>
@@ -707,9 +707,9 @@ export function renderAdminDashboard(container) {
                   <span class="material-symbols-outlined text-[16px] text-electric-violet">calendar_month</span>
                   Manage Timetable
                 </a>
-                <a href="#student/home" target="_blank" class="px-3.5 py-2 rounded-md bg-neon-purple/15 hover:bg-neon-purple/25 border border-[#4A90E2]/25 text-xs font-label text-[#64748B] hover:text-[#172B4D] flex items-center gap-1.5 transition-colors">
-                  <span class="material-symbols-outlined text-[16px] text-neon-purple">open_in_new</span>
-                  Open Student Portal
+                <a href="#student/home?preview=1" class="px-3.5 py-2 rounded-md bg-neon-purple/15 hover:bg-neon-purple/25 border border-[#4A90E2]/25 text-xs font-label text-[#64748B] hover:text-[#172B4D] flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-[16px] text-neon-purple">visibility</span>
+                  Open Student Portal (Preview)
                 </a>
               </div>
             </div>

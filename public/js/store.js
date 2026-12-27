@@ -370,35 +370,59 @@ class RealTimeStore {
     if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
       try {
         const tok = this._getActiveAuthToken();
-        const hdrs = { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' };
-        if (tok) hdrs['X-Auth-Token'] = tok;
-        this._academicMeCache = null;
-        const res = await fetch(`/api/state?omitLogo=1&_t=${Date.now()}`, {
-          cache: 'no-store',
-          headers: hdrs,
-        });
-        const ct = (res.headers.get('content-type') || '').toLowerCase();
-        if (res.ok && ct.includes('application/json')) {
-          const rawServer = await res.json();
-          const cleaned = this._sanitizeState(rawServer);
-          this.state = cleaned;
+        if (tok) {
+          const hdrs = { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'X-Auth-Token': tok };
+          this._academicMeCache = null;
+          const res = await fetch(`/api/state?omitLogo=1&_t=${Date.now()}`, {
+            cache: 'no-store',
+            headers: hdrs,
+          });
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (res.ok && ct.includes('application/json')) {
+            const rawServer = await res.json();
+            const cleaned = this._sanitizeState(rawServer);
+            this.state = cleaned;
+            this.serverConnected = true;
+            this.syncMode = 'live-server';
+            try {
+              const hRes = await fetch(`/api/health?_t=${Date.now()}`, { cache: 'no-store' });
+              const hCt = (hRes.headers.get('content-type') || '').toLowerCase();
+              if (hRes.ok && hCt.includes('application/json')) {
+                const health = await hRes.json();
+                this.authApiReady = Boolean(health.authEnabled);
+              }
+            } catch {}
+            this._saveLocal(this.state);
+            await this._verifyStoredSessions();
+            if (this.getSession()?.token) this.startHeartbeat();
+            await this._initSupabaseRealtime();
+            this._notify();
+            return;
+          } else if (res.status === 401 || res.status === 403) {
+            this.clearSession();
+            this.clearAdminSession();
+            this.setAdminPreviewMode(false);
+          }
+        }
+        // Unauthenticated or expired session: check /api/health & /api/config without hitting /api/state
+        const hRes = await fetch(`/api/health?_t=${Date.now()}`, { cache: 'no-store' });
+        const hCt = (hRes.headers.get('content-type') || '').toLowerCase();
+        if (hRes.ok && hCt.includes('application/json')) {
+          const health = await hRes.json();
           this.serverConnected = true;
           this.syncMode = 'live-server';
-          try {
-            const hRes = await fetch(`/api/health?_t=${Date.now()}`, { cache: 'no-store' });
-            const hCt = (hRes.headers.get('content-type') || '').toLowerCase();
-            if (hRes.ok && hCt.includes('application/json')) {
-              const health = await hRes.json();
-              this.authApiReady = Boolean(health.authEnabled);
-            }
-          } catch {}
-          this._saveLocal(this.state);
-          await this._verifyStoredSessions();
-          // Resume heartbeat if student session is valid (page refresh while logged in)
-          if (this.getSession()?.token) this.startHeartbeat();
-          await this._initSupabaseRealtime();
-          this._notify();
-          return;
+          this.authApiReady = Boolean(health.authEnabled);
+        }
+        const cfg = await this.getPublicConfig();
+        if (cfg && cfg.ok) {
+          this.state.settings = {
+            ...this.state.settings,
+            collegeName: cfg.collegeName || this.state.settings.collegeName,
+            shortName: cfg.shortName || this.state.settings.shortName,
+            domain: cfg.domain ?? this.state.settings.domain,
+            departments: Array.isArray(cfg.departments) ? cfg.departments : this.state.settings.departments,
+            programs: Array.isArray(cfg.programs) ? cfg.programs : this.state.settings.programs,
+          };
         }
       } catch {
         this.serverConnected = false;
@@ -496,7 +520,12 @@ class RealTimeStore {
 
   async getOnlineStudents() {
     try {
-      const res = await fetch(`/api/online-students?_t=${Date.now()}`, { cache: 'no-store' });
+      const tok = this._getActiveAuthToken();
+      if (!tok) return [];
+      const res = await fetch(`/api/online-students?_t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: { 'X-Auth-Token': tok },
+      });
       if (res.ok) {
         const data = await res.json();
         return data.online || [];
@@ -663,8 +692,8 @@ class RealTimeStore {
     this._refreshInFlight = (async () => {
       try {
         const tok = this._getActiveAuthToken();
-        const hdrs = { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' };
-        if (tok) hdrs['X-Auth-Token'] = tok;
+        if (!tok) return;
+        const hdrs = { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'X-Auth-Token': tok };
         this._academicMeCache = null;
         const res = await fetch(`/api/state?omitLogo=1&_t=${Date.now()}`, {
           cache: 'no-store',
@@ -784,6 +813,43 @@ class RealTimeStore {
   isStaffAuthenticated() {
     const sess = this.getAdminSession();
     return Boolean(sess?.token && (sess?.role === 'admin' || sess?.role === 'teacher'));
+  }
+
+  isAdminPreviewMode() {
+    try {
+      return this.isAdminAuthenticated() && sessionStorage.getItem('mahendra_admin_preview') === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  setAdminPreviewMode(enabled) {
+    try {
+      if (enabled && this.isAdminAuthenticated()) {
+        sessionStorage.setItem('mahendra_admin_preview', '1');
+      } else {
+        sessionStorage.removeItem('mahendra_admin_preview');
+      }
+    } catch {}
+  }
+
+  async requestPasswordReset(identifier, role = 'student') {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, role }),
+        signal: controller.signal,
+      });
+      return await this._parseApiResponse(res, 'Failed to process password reset request');
+    } catch (err) {
+      if (err?.name === 'AbortError') return { ok: false, error: 'Request timed out. Please try again.' };
+      return { ok: false, error: err?.message || 'Network error while requesting password reset.' };
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /* ================= BACKEND AUTHENTICATION API ================= */
